@@ -1,0 +1,2469 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spin New 2027 — Full Remote Control & Multi-Tier System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Ethiopic:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --theme-bg: #0f172a;
+            --theme-accent: #f59e0b;
+            --theme-accent2: #ea580c;
+            --theme-glow: rgba(245, 158, 11, 0.45);
+        }
+        body {
+            font-family: 'Inter', 'Noto Sans Ethiopic', sans-serif;
+            background: var(--theme-bg);
+            color: #f8fafc;
+            overflow-x: hidden;
+            transition: background 0.4s ease;
+        }
+        .glass {
+            background: rgba(30, 41, 59, 0.78);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+        }
+        .wheel-pointer {
+            filter: drop-shadow(0 6px 10px rgba(0,0,0,0.6));
+        }
+        .btn-glow:hover {
+            box-shadow: 0 0 22px var(--theme-glow);
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        @keyframes pulse-border {
+            0%, 100% { box-shadow: 0 0 0 0 var(--theme-glow); }
+            50% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+        }
+        .spin-center-btn {
+            animation: pulse-border 2.4s infinite;
+        }
+        #confettiCanvas {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 140;
+        }
+        #wheelCard:fullscreen,
+        #wheelCard:-webkit-full-screen {
+            width: 100vw;
+            height: 100vh;
+            max-width: 100vw;
+            border-radius: 0;
+            background: var(--theme-bg);
+            justify-content: center;
+            padding: 1.5rem;
+            overflow-y: auto;
+        }
+        #wheelCard:fullscreen .wheel-stage,
+        #wheelCard:-webkit-full-screen .wheel-stage {
+            max-width: min(72vh, 680px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Confetti Overlay -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- Broadcast Banner (Shown to all users when active) -->
+    <div id="broadcastBanner" class="hidden bg-gradient-to-r from-amber-600 via-yellow-500 to-amber-600 text-slate-950 font-bold text-center py-2.5 px-4 text-sm shadow-lg z-40">
+        <span id="broadcastText"></span>
+    </div>
+
+    <!-- Top Navigation Bar (Hidden on Login) -->
+    <header id="topNav" class="hidden glass sticky top-0 z-30 border-b border-slate-700/60">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div id="navLogoBox" class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center font-extrabold text-slate-950 text-lg shadow-lg">
+                    27
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-base sm:text-lg tracking-tight text-white leading-none">Spin New 2027</h1>
+                    <p id="navRoleBadge" class="text-[11px] font-semibold uppercase tracking-wider text-amber-400 mt-0.5">Role</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 relative">
+                <!-- Live Sync Status Indicator -->
+                <span id="syncStatusBadge" class="px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-slate-800 text-amber-300 border border-slate-600">
+                    Local Mode
+                </span>
+                <button id="btnManualSync" type="button" onclick="syncWithCloud(true)" title="አሁን አመሳስል"
+                    class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition">
+                    ↻ Sync
+                </button>
+                <button id="btnReturnPanel" class="hidden px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition">
+                    ← ወደ Panel ተመለስ
+                </button>
+                <span id="navUsername" class="text-xs sm:text-sm font-medium text-slate-300 hidden sm:inline"></span>
+                <button id="btnNavMenuToggle" type="button" onclick="toggleNavMenu(event)" aria-expanded="false" aria-controls="navDropdownMenu"
+                    class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-base font-extrabold transition leading-none">
+                    ☰
+                </button>
+
+                <div id="navDropdownMenu" onclick="event.stopPropagation()"
+                    class="hidden absolute right-0 top-full mt-2 w-56 rounded-2xl glass border border-slate-600/80 shadow-2xl p-2 z-50 space-y-1">
+                    <button id="btnMyBank" type="button" onclick="openMyBankModal(); closeNavMenu();"
+                        class="w-full text-left px-3.5 py-2.5 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition">
+                        🏦 ባንክ / ደረሰኝ
+                    </button>
+                    <button id="btnChangePassword" type="button" onclick="openChangePasswordModal(); closeNavMenu();"
+                        class="w-full text-left px-3.5 py-2.5 rounded-xl bg-amber-600/90 hover:bg-amber-500 text-slate-950 text-xs sm:text-sm font-bold transition">
+                        🔑 ፓስዎርድ ቀይር
+                    </button>
+                    <button id="btnOwnerWipeMenu" type="button" onclick="openOwnerWipeModal(); closeNavMenu();"
+                        class="hidden w-full text-left px-3.5 py-2.5 rounded-xl bg-rose-700/90 hover:bg-rose-600 text-white text-xs sm:text-sm font-bold transition">
+                        🧹 ማጽጃ (Full Wipe)
+                    </button>
+                    <button type="button" onclick="closeNavMenu(); logout();"
+                        class="w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-rose-600/90 border border-slate-600 text-white text-xs sm:text-sm font-semibold transition">
+                        ውጣ (Logout)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 flex flex-col">
+
+        <!-- 0. BLOCKED / DEAD LINK SCREEN -->
+        <section id="blockedLinkView" class="hidden flex-1 flex items-center justify-center p-4">
+            <div class="glass w-full max-w-md rounded-3xl p-8 text-center shadow-2xl border-2 border-rose-500/60 space-y-4">
+                <div class="text-5xl">🚫</div>
+                <h2 class="text-2xl font-black text-rose-400">ይህ ሊንክ አይሠራም</h2>
+                <p id="blockedLinkReason" class="text-sm text-slate-300 leading-relaxed">
+                    የተጠቀሙበት ሊንክ በOwner ታግዷል ወይም ተዘግቷል።
+                </p>
+                <div class="pt-2">
+                    <button type="button" onclick="window.location.href = window.location.href.split('?')[0]"
+                        class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs font-bold">
+                        ወደ መግቢያ ተመለስ
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 1. LOGIN SCREEN -->
+        <section id="loginView" class="flex-1 flex items-center justify-center p-4">
+            <div class="glass w-full max-w-md rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-700/70">
+                <div class="text-center mb-6">
+                    <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center font-black text-slate-950 text-2xl shadow-xl mb-3">
+                        27
+                    </div>
+                    <h2 class="text-2xl font-extrabold text-white">Spin New 2027</h2>
+                    <p class="text-slate-400 text-sm mt-1">እባክዎ በመለያዎ ይግቡ (Login to continue)</p>
+                </div>
+
+                <form id="loginForm" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Username / Email</label>
+                        <input id="loginUser" type="text" required placeholder="owner"
+                            class="w-full px-4 py-3 rounded-xl bg-slate-900/90 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Password</label>
+                        <input id="loginPass" type="password" required placeholder="••••••"
+                            class="w-full px-4 py-3 rounded-xl bg-slate-900/90 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                    <button type="submit"
+                        class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold text-base shadow-lg transition btn-glow">
+                        ግባ (Sign In)
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- 2. USER WHEEL VIEW -->
+        <section id="wheelView" class="hidden flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Left: Wheel Canvas -->
+                <div id="wheelCard" class="lg:col-span-7 glass rounded-3xl p-4 sm:p-6 flex flex-col items-center justify-center relative">
+                    <div class="w-full flex items-center justify-between mb-2">
+                        <span id="fullscreenRoundInfo" class="text-xs font-bold text-amber-300">ቀጣይ: 1ኛ እጣ</span>
+                        <button type="button" id="btnToggleFullscreen" onclick="toggleWheelFullscreen()"
+                            class="px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-600 text-white text-xs font-bold transition">
+                            ⛶ Full Screen
+                        </button>
+                    </div>
+
+                    <div class="wheel-stage relative w-full max-w-[440px] aspect-square flex items-center justify-center">
+                        <div class="wheel-pointer absolute -top-2 left-1/2 -translate-x-1/2 z-20">
+                            <svg width="42" height="46" viewBox="0 0 42 46" fill="none">
+                                <path id="wheelPointerPath" d="M21 44L3 6H39L21 44Z" fill="#F59E0B" stroke="#0F172A" stroke-width="3" stroke-linejoin="round"/>
+                                <circle cx="21" cy="14" r="5" fill="#0F172A"/>
+                            </svg>
+                        </div>
+
+                        <canvas id="wheelCanvas" class="w-full h-full rounded-full shadow-2xl border-4 border-slate-700/80"></canvas>
+
+                        <button id="centerSpinBtn" onclick="openSecretWinnerModal()"
+                            title="ለሚቀጥለው spin Secret Winner ለመምረጥ ይጫኑ"
+                            class="spin-center-btn absolute z-10 w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 text-slate-950 font-black text-xs sm:text-sm leading-tight shadow-2xl border-4 border-slate-950 flex flex-col items-center justify-center hover:scale-105 active:scale-95 transition">
+                            <span>SPIN</span>
+                            <span>NOW</span>
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-center gap-3 mt-6 w-full">
+                        <button id="primarySpinBtn" onclick="startSpin()"
+                            class="flex-1 min-w-[140px] max-w-[200px] py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-base shadow-lg transition active:scale-95">
+                            🎡 Spin
+                        </button>
+                        <button onclick="resetWheel()"
+                            class="py-3.5 px-6 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-base transition active:scale-95">
+                            ↺ Reset
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right: Participants Input -->
+                <div class="lg:col-span-5 glass rounded-3xl p-5 sm:p-6 flex flex-col gap-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-bold text-white">ተሳታፊዎች</h3>
+                        <span id="participantCountBadge" class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold">0 ሰዎች</span>
+                    </div>
+                    <textarea id="participantsInput" rows="10"
+                        placeholder="ስሞችን በመስመር ወይም በኮማ ለይተው ያስገቡ..."
+                        class="w-full p-4 rounded-2xl bg-slate-900/90 border border-slate-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 leading-relaxed"></textarea>
+                    <button id="loadParticipantsBtn" onclick="loadParticipants()"
+                        class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg transition btn-glow">
+                        📥 Load Participants (ተሳታፊዎችን ጫን)
+                    </button>
+
+                    <!-- Bet & Prize Display -->
+                    <div class="p-4 rounded-2xl bg-slate-900/85 border border-emerald-500/40 space-y-3">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-amber-300 mb-1">የአንድ ሰው መጫወቻ (ብር)</label>
+                                <input id="userBetAmountInput" type="number" min="0" value="100" oninput="onUserBetOrVatChange()"
+                                    class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-amber-500/40 text-amber-400 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-rose-300 mb-1">የቤቱ VAT (%)</label>
+                                <input id="userHouseVatInput" type="number" min="0" max="90" value="10" oninput="onUserBetOrVatChange()"
+                                    class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-rose-500/40 text-rose-400 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-700/80">
+                            <div class="text-center border-r border-slate-700/80 pr-2">
+                                <div class="text-[11px] font-semibold text-slate-400">የአንድ ሰው መጫወቻ</div>
+                                <div id="userBetAmountDisplay" class="text-lg sm:text-xl font-black text-amber-400 mt-0.5">0 ብር</div>
+                            </div>
+                            <div class="text-center pl-2">
+                                <div class="text-[11px] font-semibold text-slate-400">አሸናፊው የሚበላው</div>
+                                <div id="userPrizeAmountDisplay" class="text-lg sm:text-xl font-black text-emerald-400 mt-0.5">0 ብር</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 1st, 2nd, 3rd Prize Distribution Panel -->
+                    <div id="userPrizeTiersBox" class="p-4 rounded-2xl bg-slate-900/85 border border-amber-500/40 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-amber-300">🏆 የእጣ ክፍፍል (1ኛ፣ 2ኛ፣ 3ኛ እጣ)</span>
+                            <span id="userNextRoundBadge" class="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 text-[10px] font-bold">ቀጣይ: 1ኛ እጣ</span>
+                        </div>
+                        <div id="userPrizeTiersList" class="space-y-2"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. MANAGEMENT DASHBOARD (Admin / Manager / Owner) -->
+        <section id="panelView" class="hidden flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 id="panelTitle" class="text-2xl sm:text-3xl font-black text-white">Admin Panel</h2>
+                    <p id="panelSubtitle" class="text-sm text-slate-400 mt-0.5">ሁሉንም ተጠቃሚዎች እና ሲስተሙን ያስተዳድሩ</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btnGlobalKillSwitch" onclick="toggleAllLinksKillSwitch()"
+                        class="hidden px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm shadow transition">
+                        ⛔ ሁሉንም ሊንኮች ዝጋ
+                    </button>
+                    <button onclick="openTestWheel()"
+                        class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow transition">
+                        🎡 Test Wheel / Spin
+                    </button>
+                    <button onclick="openCreateAccountModal()"
+                        class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow transition">
+                        + አዲስ መለያ (Add Account)
+                    </button>
+                </div>
+            </div>
+
+            <div id="panelTabs" class="flex flex-wrap gap-2 border-b border-slate-700/70 pb-3"></div>
+            <div id="tabContent" class="space-y-6"></div>
+        </section>
+    </main>
+
+    <!-- MODAL: Change Own Password -->
+    <div id="changePasswordModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass w-full max-w-md rounded-3xl p-6 shadow-2xl border border-amber-500/40 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-white">🔑 ፓስዎርድ ይቀይሩ (Change Password)</h3>
+                <button onclick="closeModal('changePasswordModal')" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
+            </div>
+            <form id="changePasswordForm" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">የአሁኑ ፓስዎርድ (Current Password)</label>
+                    <input id="currentPwdInput" type="password" required
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">አዲስ ፓስዎርድ (ቢያንስ 6 ካራክተር)</label>
+                    <input id="newPwdInput" type="password" required minlength="6" oninput="updatePasswordStrengthUI()"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">አዲስ ፓስዎርድ ያረጋግጡ (Confirm Password)</label>
+                    <input id="confirmPwdInput" type="password" required minlength="6" oninput="updatePasswordStrengthUI()"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2">
+                    <div class="flex items-center justify-between text-xs font-bold">
+                        <span class="text-slate-300">ጥንካሬ (Strength):</span>
+                        <span id="pwdStrengthText" class="text-rose-400">0% — በጣም ደካማ</span>
+                    </div>
+                    <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden">
+                        <div id="pwdStrengthBar" class="h-full w-0 rounded-full transition-all duration-300 bg-rose-500"></div>
+                    </div>
+                    <p id="pwdStrengthHint" class="text-[11px] text-slate-400">ቢያንስ 6 ካራክተር ይጠቀሙ።</p>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold text-sm shadow-lg">
+                    💾 ፓስዎርድ አስቀምጥ
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Secret Winner Selector -->
+    <div id="secretWinnerModal" class="hidden fixed inset-0 z-[130] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass w-full max-w-md rounded-3xl p-6 shadow-2xl border border-rose-500/40">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-extrabold text-white">🎯 Secret Winner ይምረጡ</h3>
+                <button onclick="closeModal('secretWinnerModal')" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
+            </div>
+            <p class="text-xs text-slate-400 mb-3">ለሚቀጥለው spin እንዲያሸንፍ የሚፈልጉትን ተሳታፊ ይምረጡ።</p>
+            <div class="mb-3">
+                <label class="block text-xs font-semibold text-slate-300 mb-1">ፈልግ (Search Participant)</label>
+                <input id="secretWinnerSearch" type="text" oninput="filterSecretWinnerOptions()" placeholder="ስም ይፈልጉ..."
+                    class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
+            </div>
+            <div class="mb-4">
+                <label class="block text-xs font-semibold text-slate-300 mb-1">ተሳታፊ (Participant)</label>
+                <select id="secretWinnerSelect" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:ring-2 focus:ring-rose-500"></select>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="confirmSecretWinner()" class="flex-1 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm">
+                    ምረጥ (Set Winner)
+                </button>
+                <button onclick="clearSecretWinner()" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm">
+                    አጽዳ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Big Winner Pop-up -->
+    <div id="winnerModal" class="hidden fixed inset-0 z-[150] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass w-full max-w-md rounded-3xl p-8 text-center shadow-2xl border-2 border-amber-400">
+            <div class="text-5xl mb-3">🏆🎉</div>
+            <p id="winnerRankLabel" class="text-xs font-bold uppercase tracking-widest text-amber-400 mb-1">1ኛ እጣ አሸናፊ (Winner)</p>
+            <h2 id="winnerNameDisplay" class="text-3xl sm:text-4xl font-black text-white break-words mb-2">---</h2>
+            <div class="inline-block px-5 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 mb-6">
+                <span class="text-xs font-semibold text-emerald-200 block">ያሸነፈው የብር መጠን</span>
+                <span id="winnerPrizeDisplay" class="text-2xl font-black text-emerald-400">0 ብር</span>
+            </div>
+            <button onclick="closeModal('winnerModal')"
+                class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-extrabold text-base shadow-lg hover:scale-[1.02] transition">
+                በጣም ጥሩ! (Close)
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL: Create / Edit Account -->
+    <div id="accountModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass w-full max-w-lg rounded-3xl p-6 shadow-2xl border border-slate-600 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="accountModalTitle" class="text-lg font-extrabold text-white">አዲስ መለያ ፍጠር</h3>
+                <button onclick="closeModal('accountModal')" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
+            </div>
+            <form id="accountForm" class="space-y-3.5">
+                <input type="hidden" id="editAccountId">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Role (ሚና)</label>
+                        <select id="accRole" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Username</label>
+                        <input id="accUsername" type="text" required class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Email</label>
+                        <input id="accEmail" type="email" required class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Password</label>
+                        <input id="accPassword" type="text" required class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Secret Limit (-1 = unlimited)</label>
+                        <input id="accSecretLimit" type="number" value="-1" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Random Limit (-1 = unlimited)</label>
+                        <input id="accRandomLimit" type="number" value="-1" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm">
+                    </div>
+                </div>
+                <div id="payrollFieldsBox" class="hidden grid grid-cols-2 gap-3 pt-2 border-t border-slate-700">
+                    <div>
+                        <label class="block text-xs font-semibold text-amber-300 mb-1">Commission % (የደሞዝ ፐርሰንት)</label>
+                        <input id="accCommissionPct" type="number" step="0.5" min="0" max="100" value="15" class="w-full p-2.5 rounded-xl bg-slate-900 border border-amber-500/40 text-white text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-emerald-300 mb-1">Total Sales/Revenue (ብር)</label>
+                        <input id="accRevenue" type="number" min="0" value="0" class="w-full p-2.5 rounded-xl bg-slate-900 border border-emerald-500/40 text-white text-sm">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm mt-2">
+                    አስቀምጥ (Save Account)
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toastBox" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[160] px-5 py-3 rounded-2xl shadow-2xl text-sm font-bold border transition-all"></div>
+
+    <!-- MODAL: Zoomable Receipt Lightbox -->
+    <div id="receiptZoomModal" class="hidden fixed inset-0 z-[95] bg-slate-950/95 backdrop-blur-md flex flex-col">
+        <div class="flex items-center justify-between p-4 border-b border-slate-800 bg-slate-900/90">
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="adjustReceiptZoom(-0.35)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm">−</button>
+                <span id="receiptZoomLabel" class="text-xs font-mono text-amber-400 w-12 text-center">100%</span>
+                <button type="button" onclick="adjustReceiptZoom(0.35)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm">+</button>
+                <button type="button" onclick="resetReceiptZoom()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs">Reset</button>
+            </div>
+            <button type="button" onclick="closeModal('receiptZoomModal')" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm">ዝጋ (Close)</button>
+        </div>
+        <div class="flex-1 overflow-auto flex items-center justify-center p-4 touch-pan-x touch-pan-y">
+            <img id="receiptZoomImg" src="" alt="Receipt" class="max-w-full max-h-[82vh] w-auto h-auto object-contain transition-transform duration-150 origin-center rounded-xl shadow-2xl">
+        </div>
+    </div>
+
+    <!-- MODAL: My Bank / Withdraw -->
+    <div id="myBankModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass w-full max-w-lg rounded-3xl p-6 shadow-2xl border border-emerald-500/40 max-h-[90vh] overflow-y-auto space-y-5">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-white">🏦 የባንክ መረጃ (Withdraw) እና ደረሰኞች</h3>
+                <button onclick="closeModal('myBankModal')" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
+            </div>
+            <form id="myBankForm" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-amber-300 mb-1">ባንክ ይምረጡ (Select Bank)</label>
+                    <select id="myBankName" required class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">የአካውንት ባለቤት ስም (Account Name)</label>
+                    <input id="myAccountName" type="text" required placeholder="ሙሉ ስም" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">አካውንት ቁጥር / ስልክ ቁጥር (Account / Telebirr)</label>
+                    <input id="myAccountNumber" type="text" required placeholder="1000... ወይም 09..." class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm">
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm">
+                    💾 የባንክ መረጃ አስቀምጥ (Save Bank Info)
+                </button>
+            </form>
+            <div class="pt-4 border-t border-slate-700">
+                <h4 class="text-sm font-bold text-amber-400 mb-2">📸 የተላኩ የክፍያ Screenshot (ደረሰኞች)</h4>
+                <div id="myReceiptsList" class="space-y-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Pay Salary -->
+    <div id="paySalaryModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass w-full max-w-md rounded-3xl p-6 shadow-2xl border border-amber-500/40 max-h-[90vh] overflow-y-auto space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-white">💸 ደሞዝ መክፈያ (Pay Salary)</h3>
+                <button onclick="closeModal('paySalaryModal')" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
+            </div>
+            <input type="hidden" id="payTargetId">
+            <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-700 space-y-2 text-sm">
+                <div class="flex justify-between"><span class="text-slate-400">ተከፋይ:</span><b id="payTargetName" class="text-white"></b></div>
+                <div class="flex justify-between"><span class="text-slate-400">የሚከፈለው:</span><b id="payTargetAmount" class="text-emerald-400"></b></div>
+                <div class="pt-2 border-t border-slate-800 space-y-1.5">
+                    <div class="text-xs font-semibold text-amber-300">የተመረጠ ባንክ / Telebirr:</div>
+                    <div id="payTargetBank" class="text-white font-bold text-sm"></div>
+                    <div id="payTargetAccName" class="text-slate-300 text-xs"></div>
+                    <div class="flex items-center justify-between bg-slate-950 p-2 rounded-lg border border-slate-800">
+                        <span id="payTargetAccNum" class="font-mono text-amber-400 font-bold text-xs"></span>
+                        <button type="button" onclick="copyPayAccount()" class="px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold">Copy</button>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">የክፍያ Screenshot ያያይዙ (Attach Receipt)</label>
+                <input id="payScreenshotInput" type="file" accept="image/*" onchange="previewPayScreenshot(event)"
+                    class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500 file:text-slate-950 file:font-bold">
+                <img id="payScreenshotPreview" class="hidden mt-3 w-full max-h-48 object-contain rounded-xl border border-slate-700 bg-slate-950">
+            </div>
+            <button type="button" onclick="confirmSalaryPayment()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm">
+                ✅ ክፍያውን አረጋግጥ እና Screenshot ላክ
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL: Owner Full Wipe -->
+    <div id="ownerWipeModal" class="hidden fixed inset-0 z-[140] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass w-full max-w-md rounded-3xl p-6 shadow-2xl border border-rose-500/50 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-rose-400">🧹 ሙሉ ማጽጃ (System Wipe)</h3>
+                <button onclick="closeModal('ownerWipeModal')" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+                ይህ እርምጃ ሁሉንም የተፈጠሩ መለያዎች (Manager/Admin/User)፣ Spin History፣ የክፍያ ታሪክ እና ደረሰኞች ሙሉ በሙሉ ያጠፋል። የOwner መለያ ብቻ ይቀራል።
+            </p>
+            <form id="ownerWipeForm" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-semibold text-rose-300 mb-1">የOwner የሚስጥር ፓስዎርድ ያስገቡ</label>
+                    <input id="ownerWipePasswordInput" type="password" required placeholder="••••••"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-rose-500/40 text-white text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit" class="flex-1 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm shadow-lg">
+                        አጽዳ (Wipe All)
+                    </button>
+                    <button type="button" onclick="closeModal('ownerWipeModal')" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm">
+                        ሰርዝ
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           1. STATE, SEED DATA & REMOTE SYNC CONSTANTS
+           ========================================================= */
+        const DEVICE_ID = 'DEV-' + (navigator.platform || 'WEB').slice(0,4).toUpperCase() + '-' + (Math.random().toString(36).slice(2,8)).toUpperCase();
+        const SESSION_STORAGE_KEY = 'spin2027_db_v1';
+        const SESSION_CHANNEL_NAME = 'spin2027_session_channel';
+        const TAB_SESSION_ID = 'SES-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+        const sessionChannel = ('BroadcastChannel' in window) ? new BroadcastChannel(SESSION_CHANNEL_NAME) : null;
+
+        const ETHIOPIAN_BANKS = [
+            { name: 'Telebirr', top: true },
+            { name: 'Commercial Bank of Ethiopia (CBE)', top: true },
+            { name: 'Awash Bank', top: true },
+            { name: 'Bank of Abyssinia', top: false },
+            { name: 'Dashen Bank', top: false },
+            { name: 'Cooperative Bank of Oromia (CBO)', top: false },
+            { name: 'Wegagen Bank', top: false },
+            { name: 'Hibret Bank', top: false },
+            { name: 'Nib International Bank', top: false },
+            { name: 'Zemen Bank', top: false },
+            { name: 'Abay Bank', top: false },
+            { name: 'Amhara Bank', top: false },
+            { name: 'Berhan Bank', top: false },
+            { name: 'Bunna Bank', top: false },
+            { name: 'Oromia Bank', top: false },
+            { name: 'Lion International Bank', top: false },
+            { name: 'Enat Bank', top: false },
+            { name: 'Siinqee Bank', top: false },
+            { name: 'Tsedey Bank', top: false },
+            { name: 'CBE Birr', top: false },
+            { name: 'M-Pesa Ethiopia', top: false }
+        ];
+
+        const SYSTEM_CHECKLIST = [
+            { title: '4-Tier Hierarchy (Owner > Manager > Admin > User)', done: true },
+            { title: 'Wheel Engine, Secret Winner, Fullscreen & Confetti', done: true },
+            { title: 'Payroll, Commission %, Bank Info & Receipt Zoom', done: true },
+            { title: 'JSON Backup Export (exportBackup Fixed)', done: true },
+            { title: 'Auto-Save on All Actions (savePersistedDb)', done: true },
+            { title: 'Remote Command Queue (Broadcast / Winner / Logout)', done: true },
+            { title: 'Per-User Unique Link (?token=...) & Kill-Switch', done: true },
+            { title: 'Firebase RTDB Cloud Sync (Needs Firebase URL)', done: false }
+        ];
+
+        let pendingPayAmount = 0;
+        let pendingScreenshotData = '';
+        let receiptZoomLevel = 1;
+        let analyticsPeriod = 'daily';
+        let analyticsDate = new Date().toISOString().slice(0, 10);
+        let cloudPollTimer = null;
+        let ownerRoleFilter = 'all';
+
+        function generateAccessToken() {
+            return 'SPN-' + Math.random().toString(36).slice(2, 8).toUpperCase() + '-' + Date.now().toString(36).slice(-4).toUpperCase();
+        }
+
+        function getUserUniqueLink(u) {
+            const base = window.location.href.split('?')[0];
+            if (!u.accessToken) u.accessToken = generateAccessToken();
+            const q = new URLSearchParams();
+            q.set('token', u.accessToken);
+            if (normalizeFirebaseUrl(db.settings.firebaseUrl)) {
+                q.set('cloud', db.settings.firebaseUrl);
+            }
+            return `${base}?${q.toString()}`;
+        }
+
+        function copyUserUniqueLink(id) {
+            const u = db.users.find(x => x.id === id);
+            if (!u) return;
+            const link = getUserUniqueLink(u);
+            savePersistedDb(true);
+            const ta = document.createElement('textarea');
+            ta.value = link;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast(`የ ${u.username} ልዩ ሊንክ ኮፒ ተደርጓል!`, 'success');
+        }
+
+        function regenerateUserLink(id) {
+            const u = db.users.find(x => x.id === id);
+            if (!u) return;
+            u.accessToken = generateAccessToken();
+            u.forceLogout = true;
+            u.activeSessionToken = null;
+            savePersistedDb(true);
+            showToast(`ለ ${u.username} አዲስ ሊንክ ተፈጥሯል (የድሮው አይሠራም)!`, 'warn');
+            renderTabContent();
+        }
+
+        function toggleUserLinkActive(id) {
+            const u = db.users.find(x => x.id === id);
+            if (!u) return;
+            u.linkActive = (u.linkActive === false) ? true : false;
+            if (!u.linkActive) {
+                u.forceLogout = true;
+                u.activeSessionToken = null;
+                u.activeSessionUpdatedAt = 0;
+            }
+            savePersistedDb(true);
+            showToast(u.linkActive ? `የ ${u.username} ሊንክ መልሶ እንዲሠራ ተከፍቷል!` : `የ ${u.username} ሊንክ ታግዷል!`, u.linkActive ? 'success' : 'error');
+            renderTabContent();
+        }
+
+        function toggleAllLinksKillSwitch() {
+            if (!currentUser || currentUser.role !== 'owner') return;
+            db.settings.allLinksDisabled = !db.settings.allLinksDisabled;
+            if (db.settings.allLinksDisabled) {
+                db.users.forEach(u => {
+                    if (u.role !== 'owner') {
+                        u.forceLogout = true;
+                        u.activeSessionToken = null;
+                        u.activeSessionUpdatedAt = 0;
+                    }
+                });
+            }
+            savePersistedDb(true);
+            updateKillSwitchButton();
+            showToast(
+                db.settings.allLinksDisabled
+                    ? '⛔ ሁሉም ሊንኮች ተዘግተዋል! የOwner ብቻ ይሠራል።'
+                    : '✅ ሁሉም ሊንኮች መልሰው ተከፍተዋል!',
+                db.settings.allLinksDisabled ? 'error' : 'success'
+            );
+            renderTabContent();
+        }
+
+        function setOwnerRoleFilter(role) {
+            ownerRoleFilter = role;
+            renderTabContent();
+        }
+
+        function setGroupLinkState(role, active) {
+            if (!currentUser || currentUser.role !== 'owner') return;
+            db.users.forEach(u => {
+                if (u.role === role) {
+                    u.linkActive = active;
+                    if (!active) {
+                        u.forceLogout = true;
+                        u.activeSessionToken = null;
+                        u.activeSessionUpdatedAt = 0;
+                    }
+                }
+            });
+            savePersistedDb(true);
+            showToast(
+                active ? `✅ ሁሉም ${role.toUpperCase()} ሊንኮች ተከፍተዋል!` : `🚫 ሁሉም ${role.toUpperCase()} ሊንኮች ተዘግተዋል!`,
+                active ? 'success' : 'error'
+            );
+            renderTabContent();
+        }
+
+        function updateKillSwitchButton() {
+            const btn = document.getElementById('btnGlobalKillSwitch');
+            if (!btn) return;
+            const isOwner = currentUser && currentUser.role === 'owner';
+            btn.classList.toggle('hidden', !isOwner);
+            if (!isOwner) return;
+            if (db.settings.allLinksDisabled) {
+                btn.textContent = '✅ ሁሉንም ሊንኮች ክፈት';
+                btn.className = 'px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow transition';
+            } else {
+                btn.textContent = '⛔ ሁሉንም ሊንኮች ዝጋ';
+                btn.className = 'px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm shadow transition';
+            }
+        }
+
+        function showBlockedLinkScreen(reason) {
+            stopSessionWatcher();
+            stopCloudPolling();
+            document.getElementById('topNav').classList.add('hidden');
+            document.getElementById('loginView').classList.add('hidden');
+            document.getElementById('wheelView').classList.add('hidden');
+            document.getElementById('panelView').classList.add('hidden');
+            document.getElementById('blockedLinkReason').textContent = reason || 'ይህ ሊንክ በOwner ታግዷል ወይም አገልግሎት ላይ አይደለም።';
+            document.getElementById('blockedLinkView').classList.remove('hidden');
+        }
+
+        let db = {
+            settings: {
+                spinDuration: 5,
+                betPerPlayer: 100,
+                houseFeePct: 10,
+                minUserCommissionPct: 5,
+                prizeTiers: {
+                    mode: 'amount',
+                    first: { enabled: true, pct: 66.67, amount: 600 },
+                    second: { enabled: true, pct: 22.22, amount: 200 },
+                    third: { enabled: true, pct: 11.11, amount: 100 }
+                },
+                broadcastMessage: '',
+                broadcastActive: false,
+                firebaseUrl: '',
+                allLinksDisabled: false
+            },
+            users: [
+                {
+                    id: 'u-owner', parentId: null, role: 'owner', username: 'owner', email: 'owner@spin2027.com', password: 'owner123',
+                    themeHue: 38, locked: false, paused: false, linkActive: true, accessToken: 'SPN-OWNER', boundDevice: null, activeSessionToken: null, activeSessionUpdatedAt: 0,
+                    forceLogout: false, secretLimit: -1, randomLimit: -1, secretUsed: 0, randomUsed: 0, remoteSecretWinner: '',
+                    commissionPct: 0, revenue: 0, secretRevenue: 0, randomVatRevenue: 0, paidOut: 0,
+                    bankName: 'Telebirr', accountName: '', accountNumber: '', receipts: [], lastLogin: 'Never'
+                }
+            ],
+            history: [],
+            payoutLogs: [],
+            remoteCommands: []
+        };
+
+        let currentUser = null;
+        let currentSessionToken = null;
+        let sessionWatcherTimer = null;
+        let isTestWheelMode = false;
+        let activeTab = 'users';
+        let participants = [];
+        let currentAngle = 0;
+        let isSpinning = false;
+        let localSecretWinner = '';
+        let currentPrizeRoundIdx = 0;
+        let wheelColors = ['#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#8b5cf6', '#ef4444', '#14b8a6', '#f97316'];
+
+        /* =========================================================
+           2. FIREBASE CLOUD SYNC & REMOTE COMMAND QUEUE
+           ========================================================= */
+        function normalizeFirebaseUrl(url) {
+            const clean = String(url || '').trim().replace(/\/+$/, '');
+            if (!clean) return '';
+            return clean.endsWith('.json') ? clean : `${clean}/spin2027.json`;
+        }
+
+        function setSyncBadge(text, mode) {
+            const badge = document.getElementById('syncStatusBadge');
+            if (!badge) return;
+            const cls = {
+                cloud: 'px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40',
+                local: 'px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-slate-800 text-amber-300 border border-slate-600',
+                error: 'px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40'
+            };
+            badge.textContent = text;
+            badge.className = cls[mode] || cls.local;
+        }
+
+        async function pushToCloud() {
+            const endpoint = normalizeFirebaseUrl(db.settings.firebaseUrl);
+            if (!endpoint) return false;
+            try {
+                const res = await fetch(endpoint, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(db)
+                });
+                if (res.ok) {
+                    setSyncBadge('☁ Cloud Synced', 'cloud');
+                    return true;
+                }
+                setSyncBadge('Sync Error', 'error');
+                return false;
+            } catch (e) {
+                setSyncBadge('Offline / Err', 'error');
+                return false;
+            }
+        }
+
+        async function pullFromCloud() {
+            const endpoint = normalizeFirebaseUrl(db.settings.firebaseUrl);
+            if (!endpoint) return false;
+            try {
+                const res = await fetch(endpoint);
+                if (!res.ok) return false;
+                const remote = await res.json();
+                if (remote && Array.isArray(remote.users) && remote.settings) {
+                    db = Object.assign(db, remote);
+                    if (!Array.isArray(db.remoteCommands)) db.remoteCommands = [];
+                    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(db));
+                    setSyncBadge('☁ Cloud Connected', 'cloud');
+                    processRemoteCommands();
+                    updateBroadcastUI();
+                    if (currentUser) {
+                        if (db.settings.allLinksDisabled && currentUser.role !== 'owner') {
+                            showBlockedLinkScreen('ሁሉም ሊንኮች በOwner ተዘግተዋል።');
+                            return true;
+                        }
+                        const me = db.users.find(u => u.id === currentUser.id);
+                        if (!me || me.forceLogout || me.locked || me.paused || (me.role !== 'owner' && me.linkActive === false)) {
+                            if (me && me.role !== 'owner' && me.linkActive === false) {
+                                showBlockedLinkScreen('የእርስዎ ሊንክ በOwner ታግዷል።');
+                            } else {
+                                forceLocalLogout('መለያዎ ከርቀት ተቆልፏል ወይም እንዲወጡ ተደርገዋል።');
+                            }
+                            return true;
+                        }
+                        currentUser = me;
+                        updateKillSwitchButton();
+                        if (currentUser.role !== 'user' && !isTestWheelMode) renderTabContent();
+                    }
+                    return true;
+                }
+                return false;
+            } catch (e) {
+                setSyncBadge('Offline / Err', 'error');
+                return false;
+            }
+        }
+
+        async function syncWithCloud(pushFirst = false) {
+            const endpoint = normalizeFirebaseUrl(db.settings.firebaseUrl);
+            if (!endpoint) {
+                setSyncBadge('Local Mode', 'local');
+                if (pushFirst) showToast('ለCloud Sync መጀመሪያ Firebase URL በ Settings ያስገቡ።', 'info');
+                return;
+            }
+            if (pushFirst) {
+                const ok = await pushToCloud();
+                if (ok) showToast('ወደ Cloud ተመሳስሏል!', 'success');
+            } else {
+                await pullFromCloud();
+            }
+        }
+
+        function processRemoteCommands() {
+            if (!currentUser || !Array.isArray(db.remoteCommands)) return;
+            let changed = false;
+            db.remoteCommands.forEach(cmd => {
+                if (cmd.status !== 'pending') return;
+                const match = cmd.targetUser === 'ALL' || cmd.targetUser.toLowerCase() === currentUser.username.toLowerCase();
+                if (!match) return;
+                if (cmd.action === 'BROADCAST') {
+                    db.settings.broadcastMessage = cmd.payload || '';
+                    db.settings.broadcastActive = !!cmd.payload;
+                    cmd.status = 'executed';
+                    changed = true;
+                } else if (cmd.action === 'SET_WINNER') {
+                    currentUser.remoteSecretWinner = cmd.payload || '';
+                    cmd.status = 'executed';
+                    changed = true;
+                } else if (cmd.action === 'FORCE_LOGOUT' && currentUser.role !== 'owner') {
+                    cmd.status = 'executed';
+                    savePersistedDb(true);
+                    forceLocalLogout('ከርቀት (Remote Control) እንዲወጡ ተደርገዋል።');
+                }
+            });
+            if (changed) savePersistedDb(false);
+        }
+
+        function sendRemoteCommand(targetUser, action, payload) {
+            if (!Array.isArray(db.remoteCommands)) db.remoteCommands = [];
+            db.remoteCommands.unshift({
+                id: 'CMD-' + Date.now(),
+                targetUser: targetUser || 'ALL',
+                action,
+                payload: payload || '',
+                status: 'pending',
+                createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            });
+            savePersistedDb(true);
+            syncWithCloud(true);
+            showToast(`Remote Command (${action}) → ${targetUser || 'ALL'} ተልኳል!`, 'success');
+            renderTabContent();
+        }
+
+        function startCloudPolling() {
+            stopCloudPolling();
+            cloudPollTimer = setInterval(() => {
+                if (normalizeFirebaseUrl(db.settings.firebaseUrl)) {
+                    pullFromCloud();
+                } else {
+                    setSyncBadge('Local Mode', 'local');
+                }
+            }, 6000);
+        }
+
+        function stopCloudPolling() {
+            if (cloudPollTimer) {
+                clearInterval(cloudPollTimer);
+                cloudPollTimer = null;
+            }
+        }
+
+        /* =========================================================
+           3. EXPORT BACKUP (FIXED) & PASSWORD STRENGTH
+           ========================================================= */
+        function exportBackup() {
+            try {
+                const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `spin2027-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('JSON Backup በተሳካ ሁኔታ ወርዷል!', 'success');
+            } catch (e) {
+                showToast('Backup ማውረድ አልተቻለም።', 'error');
+            }
+        }
+
+        function calculatePasswordStrength(pwd) {
+            const val = String(pwd || '');
+            if (!val) return { pct: 0, label: 'በጣም ደካማ', colorClass: 'bg-rose-500', textClass: 'text-rose-400' };
+            let score = 0;
+            if (val.length >= 6) score += 25;
+            if (val.length >= 8) score += 15;
+            if (val.length >= 12) score += 10;
+            if (/[a-z]/.test(val)) score += 15;
+            if (/[A-Z]/.test(val)) score += 15;
+            if (/[0-9]/.test(val)) score += 10;
+            if (/[^A-Za-z0-9]/.test(val)) score += 10;
+            const pct = Math.min(100, score);
+            if (pct >= 90) return { pct, label: 'በጣም ጠንካራ (Strong)', colorClass: 'bg-emerald-500', textClass: 'text-emerald-400' };
+            if (pct >= 55) return { pct, label: 'መካከለኛ (Medium)', colorClass: 'bg-amber-400', textClass: 'text-amber-300' };
+            return { pct, label: 'በጣም ደካማ (Weak)', colorClass: 'bg-rose-500', textClass: 'text-rose-400' };
+        }
+
+        function openChangePasswordModal() {
+            if (!currentUser) return;
+            document.getElementById('currentPwdInput').value = '';
+            document.getElementById('newPwdInput').value = '';
+            document.getElementById('confirmPwdInput').value = '';
+            updatePasswordStrengthUI();
+            document.getElementById('changePasswordModal').classList.remove('hidden');
+        }
+
+        function updatePasswordStrengthUI() {
+            const pwd = document.getElementById('newPwdInput')?.value || '';
+            const confirmPwd = document.getElementById('confirmPwdInput')?.value || '';
+            const bar = document.getElementById('pwdStrengthBar');
+            const text = document.getElementById('pwdStrengthText');
+            const hint = document.getElementById('pwdStrengthHint');
+            if (!bar || !text) return;
+            const st = calculatePasswordStrength(pwd);
+            bar.style.width = `${st.pct}%`;
+            bar.className = `h-full rounded-full transition-all duration-300 ${st.colorClass}`;
+            text.className = `font-extrabold ${st.textClass}`;
+            text.textContent = `${st.pct}% — ${st.label}`;
+            if (hint) {
+                if (confirmPwd && pwd !== confirmPwd) {
+                    hint.textContent = '⚠️ ሁለቱ ፓስዎርዶች አይመሳሰሉም!';
+                    hint.className = 'text-[11px] text-rose-400 font-semibold';
+                } else if (pwd.length > 0 && pwd.length < 6) {
+                    hint.textContent = '⚠️ ቢያንስ 6 ካራክተር ያስፈልጋል።';
+                    hint.className = 'text-[11px] text-amber-300 font-semibold';
+                } else {
+                    hint.textContent = 'ቢያንስ 6 ካራክተር ይጠቀሙ።';
+                    hint.className = 'text-[11px] text-slate-400';
+                }
+            }
+        }
+
+        document.getElementById('changePasswordForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+            loadPersistedDb(false);
+            const latest = db.users.find(u => u.id === currentUser.id);
+            if (!latest) return;
+            const curPwd = document.getElementById('currentPwdInput').value;
+            const newPwd = document.getElementById('newPwdInput').value;
+            const confPwd = document.getElementById('confirmPwdInput').value;
+            if (curPwd !== latest.password) return showToast('የአሁኑ ፓስዎርድ የተሳሳተ ነው!', 'error');
+            if (newPwd.length < 6) return showToast('ፓስዎርድ ቢያንስ 6 ካራክተር መሆን አለበት!', 'error');
+            if (newPwd !== confPwd) return showToast('አዲሱ ፓስዎርድ እና ማረጋገጫው አይመሳሰሉም!', 'error');
+            latest.password = newPwd;
+            currentUser.password = newPwd;
+            savePersistedDb(true);
+            closeModal('changePasswordModal');
+            showToast('ፓስዎርድዎ በተሳካ ሁኔታ ተቀይሯል!', 'success');
+        });
+
+        /* Owner Full Wipe */
+        function createCleanSeedDb(existingOwner) {
+            const ownerBase = existingOwner ? {
+                id: existingOwner.id || 'u-owner', parentId: null, role: 'owner',
+                username: existingOwner.username || 'owner', email: existingOwner.email || 'owner@spin2027.com',
+                password: existingOwner.password || 'owner123', themeHue: typeof existingOwner.themeHue === 'number' ? existingOwner.themeHue : 38
+            } : {
+                id: 'u-owner', parentId: null, role: 'owner', username: 'owner', email: 'owner@spin2027.com', password: 'owner123', themeHue: 38
+            };
+            return {
+                settings: {
+                    spinDuration: 5, betPerPlayer: 100, houseFeePct: 10, minUserCommissionPct: 5,
+                    prizeTiers: {
+                        mode: 'amount',
+                        first: { enabled: true, pct: 66.67, amount: 600 },
+                        second: { enabled: true, pct: 22.22, amount: 200 },
+                        third: { enabled: true, pct: 11.11, amount: 100 }
+                    },
+                    broadcastMessage: '', broadcastActive: false, firebaseUrl: '', allLinksDisabled: false
+                },
+                users: [{
+                    ...ownerBase, locked: false, paused: false, linkActive: true, accessToken: 'SPN-OWNER', boundDevice: null, activeSessionToken: null,
+                    activeSessionUpdatedAt: 0, forceLogout: false, secretLimit: -1, randomLimit: -1, secretUsed: 0,
+                    randomUsed: 0, remoteSecretWinner: '', commissionPct: 0, revenue: 0, secretRevenue: 0,
+                    randomVatRevenue: 0, paidOut: 0, bankName: 'Telebirr', accountName: '', accountNumber: '',
+                    receipts: [], lastLogin: 'Never'
+                }],
+                history: [], payoutLogs: [], remoteCommands: []
+            };
+        }
+
+        function openOwnerWipeModal() {
+            if (!currentUser || currentUser.role !== 'owner') return;
+            const input = document.getElementById('ownerWipePasswordInput');
+            if (input) input.value = '';
+            document.getElementById('ownerWipeModal').classList.remove('hidden');
+        }
+
+        document.getElementById('ownerWipeForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!currentUser || currentUser.role !== 'owner') return;
+            loadPersistedDb(false);
+            const ownerAcc = db.users.find(u => u.id === currentUser.id && u.role === 'owner') || currentUser;
+            if (document.getElementById('ownerWipePasswordInput').value !== ownerAcc.password) {
+                return showToast('የOwner ፓስዎርድ የተሳሳተ ነው!', 'error');
+            }
+            const freshDb = createCleanSeedDb(ownerAcc);
+            freshDb.users[0].activeSessionToken = currentSessionToken;
+            freshDb.users[0].activeSessionUpdatedAt = Date.now();
+            freshDb.users[0].lastLogin = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            db = freshDb;
+            currentUser = db.users[0];
+            participants = [];
+            currentAngle = 0;
+            localSecretWinner = '';
+            currentPrizeRoundIdx = 0;
+            activeTab = 'users';
+            savePersistedDb(true);
+            if (sessionChannel) sessionChannel.postMessage({ type: 'SYSTEM_WIPED', senderSession: TAB_SESSION_ID });
+            closeModal('ownerWipeModal');
+            updateBroadcastUI();
+            setupPanelForRole();
+            showToast('ሲስተሙ ሙሉ በሙሉ ጸድቷል!', 'success');
+        });
+
+        /* =========================================================
+           4. THEME, UI HELPERS & AUDIO
+           ========================================================= */
+        function getFullscreenElement() {
+            return document.fullscreenElement || document.webkitFullscreenElement || null;
+        }
+
+        function syncFullscreenModals() {
+            const card = document.getElementById('wheelCard');
+            const fsEl = getFullscreenElement();
+            const isWheelFs = !!(card && (fsEl === card || card.classList.contains('fixed')));
+            const btn = document.getElementById('btnToggleFullscreen');
+            if (btn) btn.textContent = isWheelFs ? '🗗 Exit Full Screen' : '⛶ Full Screen';
+            ['winnerModal', 'secretWinnerModal', 'toastBox', 'confettiCanvas'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (isWheelFs && el.parentElement !== card) card.appendChild(el);
+                else if (!isWheelFs && el.parentElement !== document.body) document.body.appendChild(el);
+            });
+            resizeAndDrawWheel();
+        }
+
+        async function toggleWheelFullscreen() {
+            const card = document.getElementById('wheelCard');
+            if (!card) return;
+            try {
+                if (getFullscreenElement() === card) {
+                    if (document.exitFullscreen) await document.exitFullscreen();
+                    else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+                } else if (card.classList.contains('fixed')) {
+                    card.classList.remove('fixed', 'inset-0', 'z-[120]');
+                    syncFullscreenModals();
+                } else {
+                    if (card.requestFullscreen) await card.requestFullscreen();
+                    else if (card.webkitRequestFullscreen) await card.webkitRequestFullscreen();
+                }
+            } catch (err) {
+                card.classList.toggle('fixed');
+                card.classList.toggle('inset-0');
+                card.classList.toggle('z-[120]');
+                syncFullscreenModals();
+            }
+        }
+
+        function generateUniqueHue(seed) {
+            const g = 137.508;
+            if (typeof seed === 'number') return Math.round((seed * g) % 360);
+            let h = 0;
+            const s = String(seed || '');
+            for (let i = 0; i < s.length; i++) { h = ((h << 5) - h) + s.charCodeAt(i); h |= 0; }
+            return Math.round((Math.abs(h) * g) % 360);
+        }
+
+        function buildWheelPaletteFromHue(baseHue) {
+            const p = [];
+            for (let i = 0; i < 12; i++) {
+                const h = Math.round((baseHue + i * 137.508) % 360);
+                p.push(`hsl(${h}, ${72 + (i % 3) * 8}%, ${48 + (i % 2) * 10}%)`);
+            }
+            return p;
+        }
+
+        function applyAccountTheme(user) {
+            if (!user) return;
+            if (typeof user.themeHue !== 'number') user.themeHue = user.role === 'owner' ? 38 : generateUniqueHue(user.username);
+            const h = user.themeHue, h2 = (h + 36) % 360;
+            document.documentElement.style.setProperty('--theme-bg', `hsl(${h}, 36%, 9%)`);
+            document.documentElement.style.setProperty('--theme-accent', `hsl(${h}, 88%, 56%)`);
+            document.documentElement.style.setProperty('--theme-accent2', `hsl(${h2}, 84%, 48%)`);
+            document.documentElement.style.setProperty('--theme-glow', `hsla(${h}, 90%, 55%, 0.45)`);
+            wheelColors = buildWheelPaletteFromHue(h);
+            const grad = `linear-gradient(135deg, hsl(${h}, 88%, 56%), hsl(${h2}, 84%, 48%))`;
+            const logo = document.getElementById('navLogoBox'); if (logo) logo.style.background = grad;
+            const ptr = document.getElementById('wheelPointerPath'); if (ptr) ptr.setAttribute('fill', `hsl(${h}, 88%, 56%)`);
+            const cBtn = document.getElementById('centerSpinBtn'); if (cBtn) cBtn.style.background = grad;
+            const sBtn = document.getElementById('primarySpinBtn'); if (sBtn) sBtn.style.background = grad;
+            const lBtn = document.getElementById('loadParticipantsBtn'); if (lBtn) lBtn.style.background = grad;
+            const rb = document.getElementById('navRoleBadge'); if (rb) rb.style.color = `hsl(${h}, 88%, 56%)`;
+        }
+
+        function resetDefaultTheme() {
+            document.documentElement.style.setProperty('--theme-bg', '#0f172a');
+            document.documentElement.style.setProperty('--theme-accent', '#f59e0b');
+            document.documentElement.style.setProperty('--theme-accent2', '#ea580c');
+            document.documentElement.style.setProperty('--theme-glow', 'rgba(245, 158, 11, 0.45)');
+        }
+
+        function showToast(msg, type = 'info') {
+            const box = document.getElementById('toastBox');
+            if (!box) return;
+            const colors = {
+                success: 'bg-emerald-600/95 border-emerald-400 text-white',
+                error: 'bg-rose-600/95 border-rose-400 text-white',
+                warn: 'bg-amber-500/95 border-amber-300 text-slate-950',
+                info: 'bg-slate-800/95 border-slate-600 text-white'
+            };
+            box.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-[160] px-5 py-3 rounded-2xl shadow-2xl text-sm font-bold border transition-all ${colors[type] || colors.info}`;
+            box.textContent = msg;
+            box.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+        }
+
+        function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
+        function closeNavMenu() {
+            document.getElementById('navDropdownMenu')?.classList.add('hidden');
+            document.getElementById('btnNavMenuToggle')?.setAttribute('aria-expanded', 'false');
+        }
+        function toggleNavMenu(event) {
+            if (event) event.stopPropagation();
+            const menu = document.getElementById('navDropdownMenu');
+            if (!menu) return;
+            const open = menu.classList.contains('hidden');
+            menu.classList.toggle('hidden', !open);
+            document.getElementById('btnNavMenuToggle')?.setAttribute('aria-expanded', String(open));
+        }
+
+        function playTickSound() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator(), gain = ctx.createGain();
+                osc.frequency.setValueAtTime(800, ctx.currentTime);
+                gain.gain.setValueAtTime(0.06, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
+                osc.connect(gain); gain.connect(ctx.destination);
+                osc.start(); osc.stop(ctx.currentTime + 0.04);
+            } catch (e) {}
+        }
+
+        function playWinSound() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+                    const osc = ctx.createOscillator(), gain = ctx.createGain();
+                    osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.12);
+                    gain.gain.setValueAtTime(0.12, ctx.currentTime + i * 0.12);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.12 + 0.35);
+                    osc.connect(gain); gain.connect(ctx.destination);
+                    osc.start(ctx.currentTime + i * 0.12); osc.stop(ctx.currentTime + i * 0.12 + 0.35);
+                });
+            } catch (e) {}
+        }
+
+        /* =========================================================
+           5. PERSISTENCE, AUTH & SESSION ENFORCEMENT
+           ========================================================= */
+        const SESSION_TTL_MS = 25000;
+
+        function loadPersistedDb() {
+            try {
+                const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed && Array.isArray(parsed.users) && parsed.settings) {
+                    db = Object.assign(db, parsed);
+                    if (!Array.isArray(db.remoteCommands)) db.remoteCommands = [];
+                }
+            } catch (e) {}
+        }
+
+        function savePersistedDb(broadcastSync = true) {
+            try {
+                localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(db));
+                if (broadcastSync && sessionChannel) {
+                    sessionChannel.postMessage({ type: 'DB_SYNC', senderSession: TAB_SESSION_ID, db });
+                }
+                if (broadcastSync && normalizeFirebaseUrl(db.settings.firebaseUrl)) {
+                    pushToCloud();
+                }
+            } catch (e) {}
+        }
+
+        function isSessionCurrentlyActive(user) {
+            if (!user || !user.activeSessionToken) return false;
+            return (Date.now() - (Number(user.activeSessionUpdatedAt) || 0)) < SESSION_TTL_MS;
+        }
+
+        function startSessionWatcher() {
+            stopSessionWatcher();
+            sessionWatcherTimer = setInterval(() => {
+                if (!currentUser || !currentSessionToken) return;
+                loadPersistedDb(false);
+                if (db.settings.allLinksDisabled && currentUser.role !== 'owner') {
+                    return showBlockedLinkScreen('ሁሉም ሊንኮች በOwner ተዘግተዋል።');
+                }
+                const latest = db.users.find(u => u.id === currentUser.id);
+                if (!latest) return forceLocalLogout('መለያዎ ተሰርዟል።');
+                if (latest.role !== 'owner' && latest.linkActive === false) {
+                    return showBlockedLinkScreen('የእርስዎ ሊንክ በOwner ታግዷል።');
+                }
+                if (latest.forceLogout) return forceLocalLogout('በAdmin/Owner በግድ እንዲወጡ ተደርገዋል።');
+                if (latest.locked) return forceLocalLogout('መለያዎ ተቆልፏል።');
+                if (latest.paused) return forceLocalLogout('መለያዎ ለጊዜው ቆሟል።');
+                if (latest.activeSessionToken && latest.activeSessionToken !== currentSessionToken && isSessionCurrentlyActive(latest)) {
+                    return forceLocalLogout('ይህ አካውንት በሌላ ቦታ ስለተከፈተ ከዚህ ተወጥተዋል!');
+                }
+                latest.activeSessionToken = currentSessionToken;
+                latest.activeSessionUpdatedAt = Date.now();
+                latest.lastSeen = Date.now();
+                latest.isSpinningNow = !!isSpinning;
+                currentUser = latest;
+                savePersistedDb(true);
+            }, 4000);
+        }
+
+        function stopSessionWatcher() {
+            if (sessionWatcherTimer) { clearInterval(sessionWatcherTimer); sessionWatcherTimer = null; }
+        }
+
+        function forceLocalLogout(reason) {
+            logout(true);
+            showToast(reason || 'Session ተቋርጧል።', 'error');
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            loadPersistedDb(false);
+            const idInput = document.getElementById('loginUser').value.trim().toLowerCase();
+            const passInput = document.getElementById('loginPass').value;
+            const user = db.users.find(u => (u.username.toLowerCase() === idInput || u.email.toLowerCase() === idInput) && u.password === passInput);
+            if (!user) return showToast('የተሳሳተ Username ወይም Password!', 'error');
+            if (user.role !== 'owner' && db.settings.allLinksDisabled) {
+                return showBlockedLinkScreen('ሁሉም ሊንኮች በOwner ተዘግተዋል። የOwner መለያ ብቻ ይሠራል።');
+            }
+            if (user.role !== 'owner' && user.linkActive === false) {
+                return showBlockedLinkScreen('የእርስዎ ሊንክ በOwner ታግዷል።');
+            }
+            if (user.locked) return showToast('ይህ account ተቆልፏል!', 'error');
+            if (user.paused) return showToast('ይህ account ለጊዜው ቆሟል!', 'warn');
+            if (user.activeSessionToken && user.activeSessionToken !== TAB_SESSION_ID && isSessionCurrentlyActive(user)) {
+                return showToast('ይህ አካውንት አሁን በሌላ ቦታ ተከፍቷል!', 'error');
+            }
+            if (user.role === 'user') {
+                if (user.boundDevice && user.boundDevice !== DEVICE_ID) {
+                    return showToast('ይህ መለያ በሌላ መሳሪያ ተይዟል! Admin Release ማድረግ አለበት።', 'error');
+                }
+                user.boundDevice = DEVICE_ID;
+            }
+            currentSessionToken = TAB_SESSION_ID;
+            user.activeSessionToken = currentSessionToken;
+            user.activeSessionUpdatedAt = Date.now();
+            user.lastLogin = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            user.forceLogout = false;
+            currentUser = user;
+            isTestWheelMode = false;
+            savePersistedDb(true);
+            if (sessionChannel) sessionChannel.postMessage({ type: 'SESSION_CLAIMED', userId: user.id, sessionToken: currentSessionToken });
+            enterApp();
+            startSessionWatcher();
+            startCloudPolling();
+        });
+
+        function logout(skipRelease = false) {
+            closeNavMenu();
+            stopSessionWatcher();
+            stopCloudPolling();
+            if (currentUser && !skipRelease) {
+                loadPersistedDb(false);
+                const latest = db.users.find(u => u.id === currentUser.id);
+                if (latest && latest.activeSessionToken === currentSessionToken) {
+                    latest.activeSessionToken = null;
+                    latest.activeSessionUpdatedAt = 0;
+                    savePersistedDb(true);
+                }
+            }
+            currentUser = null;
+            currentSessionToken = null;
+            isTestWheelMode = false;
+            resetDefaultTheme();
+            document.getElementById('topNav').classList.add('hidden');
+            document.getElementById('wheelView').classList.add('hidden');
+            document.getElementById('panelView').classList.add('hidden');
+            document.getElementById('blockedLinkView').classList.add('hidden');
+            document.getElementById('loginView').classList.remove('hidden');
+        }
+
+        function enterApp() {
+            applyAccountTheme(currentUser);
+            document.getElementById('loginView').classList.add('hidden');
+            document.getElementById('blockedLinkView').classList.add('hidden');
+            document.getElementById('topNav').classList.remove('hidden');
+            document.getElementById('navUsername').textContent = currentUser.username;
+            document.getElementById('btnOwnerWipeMenu')?.classList.toggle('hidden', currentUser.role !== 'owner');
+            const roleLabels = {
+                owner: '👑 OWNER (Full Control)',
+                manager: '🛡️ MANAGER (Super Admin)',
+                admin: '⚙️ ADMIN',
+                user: '🎯 USER'
+            };
+            document.getElementById('navRoleBadge').textContent = roleLabels[currentUser.role];
+            setSyncBadge(normalizeFirebaseUrl(db.settings.firebaseUrl) ? '☁ Cloud Ready' : 'Local Mode', normalizeFirebaseUrl(db.settings.firebaseUrl) ? 'cloud' : 'local');
+            updateBroadcastUI();
+            updateKillSwitchButton();
+
+            if (currentUser.role === 'user' || isTestWheelMode) {
+                document.getElementById('panelView').classList.add('hidden');
+                document.getElementById('wheelView').classList.remove('hidden');
+                document.getElementById('btnReturnPanel').classList.toggle('hidden', !isTestWheelMode);
+                document.getElementById('participantsInput').value = participants.join('\n');
+                updateBetPrizeUI();
+                resizeAndDrawWheel();
+            } else {
+                document.getElementById('wheelView').classList.add('hidden');
+                document.getElementById('panelView').classList.remove('hidden');
+                document.getElementById('btnReturnPanel').classList.add('hidden');
+                setupPanelForRole();
+            }
+        }
+
+        document.getElementById('btnReturnPanel').onclick = () => { isTestWheelMode = false; enterApp(); };
+        function openTestWheel() { isTestWheelMode = true; enterApp(); }
+
+        /* =========================================================
+           6. PRIZE TIERS & WHEEL ENGINE
+           ========================================================= */
+        function ensurePrizeTiers() {
+            if (!db.settings.prizeTiers) {
+                db.settings.prizeTiers = {
+                    mode: 'amount',
+                    first: { enabled: true, pct: 66.67, amount: 600 },
+                    second: { enabled: true, pct: 22.22, amount: 200 },
+                    third: { enabled: true, pct: 11.11, amount: 100 }
+                };
+            }
+            const t = db.settings.prizeTiers;
+            t.first.enabled = true;
+            if (typeof t.second.enabled !== 'boolean') t.second.enabled = true;
+            if (typeof t.third.enabled !== 'boolean') t.third.enabled = true;
+            if (!t.mode) t.mode = 'amount';
+            return t;
+        }
+
+        function getActivePrizeTiers() {
+            const t = ensurePrizeTiers();
+            const list = [{ key: 'first', label: '1ኛ እጣ', data: t.first }];
+            if (t.second.enabled) list.push({ key: 'second', label: '2ኛ እጣ', data: t.second });
+            if (t.third.enabled) list.push({ key: 'third', label: '3ኛ እጣ', data: t.third });
+            return list;
+        }
+
+        function getCurrentPrizeAmount() {
+            const bet = Number(db.settings.betPerPlayer) || 0;
+            const feePct = Number(db.settings.houseFeePct) || 0;
+            return Math.max(0, Math.round((bet * participants.length) * (1 - feePct / 100)));
+        }
+
+        function getPrizeTierAmounts() {
+            const netPool = getCurrentPrizeAmount();
+            const t = ensurePrizeTiers();
+            const active = getActivePrizeTiers();
+            const res = { first: 0, second: 0, third: 0 };
+            if (active.length === 1) { res.first = netPool; return res; }
+            if (t.mode === 'pct') {
+                const totalPct = active.reduce((s, item) => s + Math.max(0, Number(item.data.pct) || 0), 0);
+                if (totalPct <= 0) { res.first = netPool; return res; }
+                let used = 0;
+                active.forEach((item, i) => {
+                    if (i === active.length - 1) res[item.key] = Math.max(0, netPool - used);
+                    else { const val = Math.round(netPool * ((Math.max(0, Number(item.data.pct) || 0)) / totalPct)); res[item.key] = val; used += val; }
+                });
+            } else {
+                active.forEach(item => { res[item.key] = Math.max(0, Math.round(Number(item.data.amount) || 0)); });
+            }
+            return res;
+        }
+
+        function updateBetPrizeUI() {
+            const betEl = document.getElementById('userBetAmountDisplay');
+            const prizeEl = document.getElementById('userPrizeAmountDisplay');
+            if (!betEl || !prizeEl) return;
+            const bet = Number(db.settings.betPerPlayer) || 0;
+            const vat = Number(db.settings.houseFeePct) || 0;
+            const betInput = document.getElementById('userBetAmountInput');
+            const vatInput = document.getElementById('userHouseVatInput');
+            if (betInput && document.activeElement !== betInput) betInput.value = bet;
+            if (vatInput && document.activeElement !== vatInput) vatInput.value = vat;
+            betEl.textContent = `${bet.toLocaleString()} ብር`;
+            prizeEl.textContent = `${getCurrentPrizeAmount().toLocaleString()} ብር`;
+            renderUserPrizeTiersUI();
+        }
+
+        function renderUserPrizeTiersUI() {
+            const listEl = document.getElementById('userPrizeTiersList');
+            if (!listEl) return;
+            const t = ensurePrizeTiers();
+            const amounts = getPrizeTierAmounts();
+            const active = getActivePrizeTiers();
+            if (currentPrizeRoundIdx >= active.length) currentPrizeRoundIdx = 0;
+            const nextLabel = `ቀጣይ: ${active[currentPrizeRoundIdx].label}`;
+            const badgeEl = document.getElementById('userNextRoundBadge'); if (badgeEl) badgeEl.textContent = nextLabel;
+            const fsInfo = document.getElementById('fullscreenRoundInfo'); if (fsInfo) fsInfo.textContent = nextLabel;
+            listEl.innerHTML = [
+                { key: 'first', label: '1ኛ እጣ', lockedOn: true },
+                { key: 'second', label: '2ኛ እጣ', lockedOn: false },
+                { key: 'third', label: '3ኛ እጣ', lockedOn: false }
+            ].map(r => {
+                const d = t[r.key], isOn = !!d.enabled;
+                return `
+                    <div class="p-2.5 rounded-xl bg-slate-950/90 border ${isOn ? 'border-slate-700' : 'border-rose-500/30 opacity-60'} space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold ${isOn ? 'text-white' : 'text-slate-400'}">${r.label}</span>
+                            <span class="text-xs font-black ${isOn ? 'text-emerald-400' : 'text-slate-500'}">${isOn ? amounts[r.key].toLocaleString() + ' ብር' : 'OFF'}</span>
+                            ${r.lockedOn
+                                ? `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">ON</span>`
+                                : `<button type="button" onclick="togglePrizeTier('${r.key}')" class="px-2.5 py-0.5 rounded text-[10px] font-bold ${isOn ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">${isOn ? 'ON' : 'OFF'}</button>`
+                            }
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[10px] text-amber-300 mb-0.5">ብር (Amount)</label>
+                                <input type="number" min="0" value="${Number(d.amount) || 0}" onchange="updatePrizeTierValue('${r.key}','amount',this.value)"
+                                    class="w-full px-2 py-1 rounded bg-slate-900 border border-slate-700 text-white text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-sky-300 mb-0.5">ፐርሰንት (%)</label>
+                                <input type="number" min="0" max="100" step="0.5" value="${Number(d.pct) || 0}" onchange="updatePrizeTierValue('${r.key}','pct',this.value)"
+                                    class="w-full px-2 py-1 rounded bg-slate-900 border border-slate-700 text-white text-xs">
+                            </div>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function togglePrizeTier(key) {
+            const t = ensurePrizeTiers();
+            if (key === 'first') return;
+            t[key].enabled = !t[key].enabled;
+            const active = getActivePrizeTiers();
+            if (currentPrizeRoundIdx >= active.length) currentPrizeRoundIdx = 0;
+            savePersistedDb(true);
+            renderUserPrizeTiersUI();
+            if (activeTab === 'settings' && currentUser && currentUser.role !== 'user') renderTabContent();
+        }
+
+        function updatePrizeTierValue(key, field, val) {
+            const t = ensurePrizeTiers();
+            const num = Math.max(0, Number(val) || 0);
+            t[key][field] = field === 'pct' ? Math.min(100, num) : num;
+            t.mode = field === 'pct' ? 'pct' : 'amount';
+            savePersistedDb(true);
+            renderUserPrizeTiersUI();
+        }
+
+        function onUserBetOrVatChange() {
+            const betInput = document.getElementById('userBetAmountInput');
+            const vatInput = document.getElementById('userHouseVatInput');
+            if (!betInput || !vatInput) return;
+            db.settings.betPerPlayer = Math.max(0, Number(betInput.value) || 0);
+            db.settings.houseFeePct = Math.min(90, Math.max(0, Number(vatInput.value) || 0));
+            savePersistedDb(true);
+            updateBetPrizeUI();
+        }
+
+        function updateBroadcastUI() {
+            const banner = document.getElementById('broadcastBanner');
+            if (db.settings.broadcastActive && db.settings.broadcastMessage.trim()) {
+                document.getElementById('broadcastText').textContent = '📢 ' + db.settings.broadcastMessage;
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        function loadParticipants() {
+            const list = document.getElementById('participantsInput').value.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+            if (list.length < 2) return showToast('ቢያንስ 2 ተሳታፊዎችን ያስገቡ!', 'warn');
+            participants = list;
+            localSecretWinner = '';
+            currentPrizeRoundIdx = 0;
+            updateBetPrizeUI();
+            resizeAndDrawWheel();
+            showToast(`${participants.length} ተሳታፊዎች ተጭነዋል!`, 'success');
+        }
+
+        function resetWheel() {
+            if (isSpinning) return;
+            currentAngle = 0;
+            localSecretWinner = '';
+            currentPrizeRoundIdx = 0;
+            renderUserPrizeTiersUI();
+            drawWheel();
+            showToast('ዊሉ ዳግም ተጀምሯል', 'info');
+        }
+
+        function openSecretWinnerModal() {
+            if (isSpinning) return;
+            if (currentUser.secretLimit !== -1 && currentUser.secretUsed >= currentUser.secretLimit) {
+                return showToast('የSecret Spin ገደብዎ አልቋል!', 'error');
+            }
+            const searchEl = document.getElementById('secretWinnerSearch');
+            if (searchEl) searchEl.value = '';
+            filterSecretWinnerOptions();
+            document.getElementById('secretWinnerModal').classList.remove('hidden');
+        }
+
+        function filterSecretWinnerOptions() {
+            const q = (document.getElementById('secretWinnerSearch')?.value || '').trim().toLowerCase();
+            const sel = document.getElementById('secretWinnerSelect');
+            if (!sel) return;
+            const filtered = q ? participants.filter(p => p.toLowerCase().includes(q)) : participants;
+            sel.innerHTML = filtered.length ? filtered.map(p => `<option value="${p}">${p}</option>`).join('') : '<option value="">ምንም አልተገኘም</option>';
+            if (localSecretWinner && filtered.includes(localSecretWinner)) sel.value = localSecretWinner;
+        }
+
+        function confirmSecretWinner() {
+            localSecretWinner = document.getElementById('secretWinnerSelect').value;
+            closeModal('secretWinnerModal');
+            showToast('Secret Winner ተመርጧል!', 'success');
+        }
+
+        function clearSecretWinner() {
+            localSecretWinner = '';
+            closeModal('secretWinnerModal');
+        }
+
+        function resizeAndDrawWheel() {
+            const canvas = document.getElementById('wheelCanvas');
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            const isFs = !!(document.getElementById('wheelCard') && getFullscreenElement() === document.getElementById('wheelCard'));
+            const maxDim = isFs ? Math.min(window.innerHeight * 0.65, window.innerWidth * 0.85, 680) : 460;
+            const size = Math.max(260, Math.min(rect.width || maxDim, maxDim));
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = size * dpr;
+            canvas.height = size * dpr;
+            canvas.getContext('2d').scale(dpr, dpr);
+            document.getElementById('participantCountBadge').textContent = `${participants.length} ሰዎች`;
+            drawWheel();
+        }
+
+        function drawWheel() {
+            const canvas = document.getElementById('wheelCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const dpr = window.devicePixelRatio || 1;
+            const size = canvas.width / dpr, center = size / 2, radius = center - 4, n = participants.length;
+            if (n === 0) return;
+            ctx.clearRect(0, 0, size, size);
+            const sliceAngle = (2 * Math.PI) / n;
+            for (let i = 0; i < n; i++) {
+                const start = currentAngle + i * sliceAngle, end = start + sliceAngle;
+                ctx.beginPath(); ctx.moveTo(center, center); ctx.arc(center, center, radius, start, end); ctx.closePath();
+                ctx.fillStyle = wheelColors[i % wheelColors.length]; ctx.fill();
+                ctx.lineWidth = n > 60 ? 0.5 : 1.5; ctx.strokeStyle = '#0f172a'; ctx.stroke();
+                if (n <= 120) {
+                    ctx.save(); ctx.translate(center, center); ctx.rotate(start + sliceAngle / 2);
+                    ctx.textAlign = 'right'; ctx.fillStyle = '#0f172a';
+                    const fontSize = n > 40 ? 9 : (n > 20 ? 11 : 14);
+                    ctx.font = `bold ${fontSize}px Inter, Noto Sans Ethiopic, sans-serif`;
+                    ctx.fillText(participants[i].length > 14 ? participants[i].slice(0, 12) + '…' : participants[i], radius - 14, fontSize / 3);
+                    ctx.restore();
+                }
+            }
+        }
+
+        function startSpin() {
+            if (isSpinning || participants.length < 2) return;
+            let chosenWinner = '', spinType = 'Random';
+            if (currentUser.remoteSecretWinner && participants.includes(currentUser.remoteSecretWinner)) {
+                chosenWinner = currentUser.remoteSecretWinner; spinType = 'Secret'; currentUser.remoteSecretWinner = '';
+            } else if (localSecretWinner && participants.includes(localSecretWinner)) {
+                if (currentUser.secretLimit !== -1 && currentUser.secretUsed >= currentUser.secretLimit) return showToast('የSecret Spin ገደብዎ አልቋል!', 'error');
+                chosenWinner = localSecretWinner; spinType = 'Secret'; localSecretWinner = '';
+            } else {
+                if (currentUser.randomLimit !== -1 && currentUser.randomUsed >= currentUser.randomLimit) return showToast('የRandom Spin ገደብዎ አልቋል!', 'error');
+                chosenWinner = participants[Math.floor(Math.random() * participants.length)];
+            }
+            const winnerIdx = participants.indexOf(chosenWinner);
+            const sliceAngle = (2 * Math.PI) / participants.length;
+            const desiredEndAngle = (1.5 * Math.PI) - (winnerIdx * sliceAngle + sliceAngle / 2);
+            const startAngle = currentAngle;
+            const totalRotation = (6 * 2 * Math.PI) + (((desiredEndAngle - (startAngle % (2 * Math.PI))) + 2 * Math.PI) % (2 * Math.PI));
+            const durationMs = (db.settings.spinDuration || 5) * 1000;
+            const startTime = performance.now();
+            let lastTick = 0;
+            isSpinning = true;
+
+            function animate(now) {
+                const t = Math.min((now - startTime) / durationMs, 1);
+                const ease = 1 - Math.pow(1 - t, 3);
+                currentAngle = startAngle + totalRotation * ease;
+                drawWheel();
+                if (now - lastTick > 90 + ease * 180) { playTickSound(); lastTick = now; }
+                if (t < 1) return requestAnimationFrame(animate);
+
+                isSpinning = false;
+                const bet = Number(db.settings.betPerPlayer) || 0, vatPct = Number(db.settings.houseFeePct) || 0;
+                const totalPool = bet * participants.length, vatCut = Math.round(totalPool * (vatPct / 100));
+                if (spinType === 'Secret') {
+                    currentUser.secretUsed++;
+                    currentUser.secretRevenue = (Number(currentUser.secretRevenue) || 0) + totalPool;
+                } else {
+                    currentUser.randomUsed++;
+                    currentUser.randomVatRevenue = (Number(currentUser.randomVatRevenue) || 0) + vatCut;
+                }
+                if (currentUser.parentId) {
+                    const parent = db.users.find(x => x.id === currentUser.parentId);
+                    if (parent) parent.revenue = (Number(parent.revenue) || 0) + (spinType === 'Secret' ? totalPool : vatCut);
+                }
+                const activeTiers = getActivePrizeTiers();
+                if (currentPrizeRoundIdx >= activeTiers.length) currentPrizeRoundIdx = 0;
+                const tierInfo = activeTiers[currentPrizeRoundIdx];
+                const wonAmount = getPrizeTierAmounts()[tierInfo.key] || 0;
+                db.history.unshift({
+                    id: Date.now(), username: currentUser.username, time: new Date().toLocaleString(),
+                    isoDate: new Date().toISOString().slice(0, 10), type: spinType, rank: tierInfo.label,
+                    winner: chosenWinner, totalPool, vatCut
+                });
+                savePersistedDb(true);
+                playWinSound(); syncFullscreenModals(); fireConfetti();
+                document.getElementById('winnerRankLabel').textContent = `${tierInfo.label} አሸናፊ (Winner)`;
+                document.getElementById('winnerNameDisplay').textContent = chosenWinner;
+                document.getElementById('winnerPrizeDisplay').textContent = `${wonAmount.toLocaleString()} ብር`;
+                document.getElementById('winnerModal').classList.remove('hidden');
+                currentPrizeRoundIdx = (currentPrizeRoundIdx + 1) % activeTiers.length;
+                renderUserPrizeTiersUI();
+            }
+            requestAnimationFrame(animate);
+        }
+
+        function fireConfetti() {
+            const canvas = document.getElementById('confettiCanvas');
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            const ctx = canvas.getContext('2d');
+            const pieces = Array.from({ length: 120 }, () => ({
+                x: Math.random() * canvas.width, y: -20 - Math.random() * 100,
+                w: 8 + Math.random() * 6, h: 6 + Math.random() * 6,
+                c: wheelColors[Math.floor(Math.random() * wheelColors.length)],
+                vx: (Math.random() - 0.5) * 5, vy: 3 + Math.random() * 5, rot: Math.random() * Math.PI
+            }));
+            let frame = 0;
+            (function loop() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach(p => {
+                    p.x += p.vx; p.y += p.vy; p.rot += 0.1;
+                    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+                });
+                if (++frame < 180) requestAnimationFrame(loop);
+                else ctx.clearRect(0, 0, canvas.width, canvas.height);
+            })();
+        }
+
+        /* =========================================================
+           7. PANELS: ACCOUNTS, PAYROLL, REMOTE & STATUS, HISTORY, SETTINGS
+           ========================================================= */
+        function setupPanelForRole() {
+            const r = currentUser.role;
+            document.getElementById('panelTitle').textContent = {
+                owner: '👑 Owner Command Center',
+                manager: '🛡️ Manager Control Panel',
+                admin: '⚙️ Admin Panel'
+            }[r];
+            document.getElementById('panelSubtitle').textContent = {
+                owner: 'ሁሉንም ተጠቃሚዎች፣ አድሚኖች፣ ማኔጀሮች፣ ደሞዝና የርቀት መቆጣጠሪያን ያስተዳድሩ።',
+                manager: 'አድሚኖችንና ተጠቃሚዎችን ያስተዳድሩ፣ ገደቦችን ያስተካክሉ።',
+                admin: 'ተጠቃሚዎችን (Users)፣ Spin Limits፣ Broadcast እና ታሪክ ያስተዳድሩ።'
+            }[r];
+
+            const tabs = [
+                { id: 'users', label: '👥 ተጠቃሚዎች (Accounts)' },
+                { id: 'payroll', label: '💰 ደሞዝ እና ትርፍ (Payroll)' },
+                { id: 'remote', label: '📡 Remote & Status' },
+                { id: 'history', label: '📜 Spin History' },
+                { id: 'settings', label: '⚙️ Broadcast & Cloud Settings' }
+            ];
+            document.getElementById('panelTabs').innerHTML = tabs.map(t => `
+                <button onclick="switchTab('${t.id}')"
+                    class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition ${activeTab === t.id ? 'bg-amber-500 text-slate-950 shadow' : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'}">
+                    ${t.label}
+                </button>
+            `).join('');
+            renderTabContent();
+        }
+
+        function switchTab(id) { activeTab = id; setupPanelForRole(); }
+
+        function getManageableUsers() {
+            const r = currentUser.role;
+            if (r === 'owner') return db.users.filter(u => u.id !== currentUser.id);
+            if (r === 'manager') return db.users.filter(u => u.role === 'admin' || u.role === 'user');
+            if (r === 'admin') return db.users.filter(u => u.role === 'user' && u.parentId === currentUser.id);
+            return [];
+        }
+
+        function renderTabContent() {
+            const box = document.getElementById('tabContent');
+            if (activeTab === 'users') renderUsersTab(box);
+            else if (activeTab === 'payroll') renderPayrollTab(box);
+            else if (activeTab === 'remote') renderRemoteTab(box);
+            else if (activeTab === 'history') renderHistoryTab(box);
+            else if (activeTab === 'settings') renderSettingsTab(box);
+        }
+
+        function renderRemoteTab(box) {
+            const hasCloud = !!normalizeFirebaseUrl(db.settings.firebaseUrl);
+            const checklist = SYSTEM_CHECKLIST.map(c => ({
+                ...c,
+                done: c.title.includes('Firebase') ? hasCloud : c.done
+            }));
+            const doneCount = checklist.filter(c => c.done).length;
+            const pct = Math.round((doneCount / checklist.length) * 100);
+            const cmds = db.remoteCommands || [];
+            const shareBase = window.location.href.split('?')[0];
+            const shareLink = hasCloud ? `${shareBase}?cloud=${encodeURIComponent(db.settings.firebaseUrl)}` : shareBase;
+            const watchedUsers = getManageableUsers();
+
+            box.innerHTML = `
+                <div class="glass rounded-2xl p-5 border border-sky-500/40 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-extrabold text-white">🔗 ለተጠቃሚዎች የሚላክ ሊንክ (Auto-Connect Link)</h3>
+                            <p class="text-xs text-slate-400">ይህን ሊንክ ለUser ሲልኩ በቀጥታ ከእርስዎ Panel ጋር ይገናኛል።</p>
+                        </div>
+                        <button type="button" onclick="copyShareLink()"
+                            class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">
+                            📋 ሊንክ ኮፒ አድርግ
+                        </button>
+                    </div>
+                    <input id="shareLinkInput" type="text" readonly value="${shareLink}"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sky-300 font-mono text-xs">
+                </div>
+
+                <div class="glass rounded-2xl p-5 border border-emerald-500/40 space-y-3">
+                    <h3 class="font-extrabold text-white">🟢 Live User Activity (ማን እየተጠቀመ ነው?)</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        ${watchedUsers.length ? watchedUsers.map(u => {
+                            const isOnline = (Date.now() - (Number(u.lastSeen || u.activeSessionUpdatedAt) || 0)) < 25000;
+                            return `
+                                <div class="p-3.5 rounded-xl bg-slate-900/90 border ${isOnline ? 'border-emerald-500/50' : 'border-slate-800'} flex items-center justify-between gap-2">
+                                    <div>
+                                        <div class="font-bold text-white text-sm">${u.username} <span class="text-[10px] text-amber-400 uppercase">${u.role}</span></div>
+                                        <div class="text-[11px] text-slate-400">S:${u.secretUsed} | R:${u.randomUsed}</div>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isOnline ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}">
+                                            ${isOnline ? (u.isSpinningNow ? '🎡 SPINNING' : '● ONLINE') : '○ OFFLINE'}
+                                        </span>
+                                    </div>
+                                </div>`;
+                        }).join('') : '<div class="text-xs text-slate-500">እስካሁን የተፈጠረ መለያ የለም።</div>'}
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="glass rounded-2xl p-5 space-y-3 border border-slate-700/70">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-extrabold text-white">📋 የተሠራ vs ያልተሠራ (${doneCount}/${checklist.length})</h3>
+                            <span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold">${pct}% ዝግጁ</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden">
+                            <div class="h-full bg-emerald-500 rounded-full transition-all" style="width:${pct}%"></div>
+                        </div>
+                        <ul class="space-y-2 text-xs sm:text-sm pt-1">
+                            ${checklist.map(c => `
+                                <li class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                                    <span class="text-slate-200">${c.title}</span>
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold shrink-0 ml-2 ${c.done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
+                                        ${c.done ? 'ተሠርቷል' : 'URL ያስፈልጋል'}
+                                    </span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+
+                    <div class="glass rounded-2xl p-5 space-y-3 border border-indigo-500/40">
+                        <h3 class="font-extrabold text-white">🎛️ የርቀት ትዕዛዝ መላኪያ (Remote Control)</h3>
+                        <p class="text-xs text-slate-400">ከዚህ ሆነው ለተጠቃሚዎች የቀጥታ ትዕዛዝ ይላኩ (Broadcast፣ Secret Winner ወይም Force Logout)</p>
+                        <input id="remCmdTarget" value="ALL" placeholder="Target username or ALL"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm">
+                        <input id="remCmdPayload" placeholder="Broadcast መልእክት ወይም የአሸናፊ ስም..."
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm">
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="sendRemoteCommand(document.getElementById('remCmdTarget').value.trim(),'BROADCAST',document.getElementById('remCmdPayload').value.trim())"
+                                class="flex-1 py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">📢 Broadcast</button>
+                            <button onclick="sendRemoteCommand(document.getElementById('remCmdTarget').value.trim(),'SET_WINNER',document.getElementById('remCmdPayload').value.trim())"
+                                class="flex-1 py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs">🎯 Set Winner</button>
+                            <button onclick="sendRemoteCommand(document.getElementById('remCmdTarget').value.trim(),'FORCE_LOGOUT','')"
+                                class="flex-1 py-2.5 px-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs">⏻ Force Logout</button>
+                        </div>
+                        <div class="pt-3 border-t border-slate-800 space-y-1.5 max-h-52 overflow-y-auto text-xs">
+                            ${cmds.length ? cmds.map(cmd => `
+                                <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
+                                    <div><b class="text-amber-300">${cmd.action}</b> → <span class="text-white">${cmd.targetUser}</span> <span class="text-slate-400">(${cmd.payload || '-'})</span></div>
+                                    <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold text-[10px]">${cmd.status}</span>
+                                </div>`).join('') : '<div class="text-slate-500 text-center py-3">እስካሁን የተላከ ትዕዛዝ የለም።</div>'}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function copyShareLink() {
+            const el = document.getElementById('shareLinkInput');
+            if (!el) return;
+            el.select();
+            document.execCommand('copy');
+            showToast('የተጠቃሚ ሊንኩ ኮፒ ተደርጓል!', 'success');
+        }
+
+        function renderUsersTab(box) {
+            const allManageable = getManageableUsers();
+            const isOwner = currentUser && currentUser.role === 'owner';
+            const list = (isOwner && ownerRoleFilter !== 'all')
+                ? allManageable.filter(u => u.role === ownerRoleFilter)
+                : allManageable;
+
+            const managerCount = allManageable.filter(u => u.role === 'manager').length;
+            const adminCount = allManageable.filter(u => u.role === 'admin').length;
+            const userCount = allManageable.filter(u => u.role === 'user').length;
+            const onlineCount = allManageable.filter(u => (Date.now() - (Number(u.lastSeen || u.activeSessionUpdatedAt) || 0)) < 25000).length;
+            const blockedLinksCount = allManageable.filter(u => u.linkActive === false).length;
+
+            const roleColors = {
+                owner: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+                manager: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
+                admin: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+                user: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+            };
+
+            const ownerSummaryHtml = isOwner ? `
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                    <div class="glass rounded-2xl p-3.5 border-l-4 border-purple-500"><div class="text-[11px] text-slate-400">Managers</div><div class="text-xl font-black text-purple-300">${managerCount}</div></div>
+                    <div class="glass rounded-2xl p-3.5 border-l-4 border-sky-500"><div class="text-[11px] text-slate-400">Admins</div><div class="text-xl font-black text-sky-300">${adminCount}</div></div>
+                    <div class="glass rounded-2xl p-3.5 border-l-4 border-emerald-500"><div class="text-[11px] text-slate-400">Users</div><div class="text-xl font-black text-emerald-300">${userCount}</div></div>
+                    <div class="glass rounded-2xl p-3.5 border-l-4 border-amber-400"><div class="text-[11px] text-slate-400">Online Now</div><div class="text-xl font-black text-amber-300">${onlineCount}</div></div>
+                    <div class="glass rounded-2xl p-3.5 border-l-4 border-rose-500"><div class="text-[11px] text-slate-400">Blocked Links</div><div class="text-xl font-black text-rose-400">${blockedLinksCount}</div></div>
+                </div>
+                <div class="glass rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap gap-1.5">
+                        ${[['all','ሁሉም ('+allManageable.length+')'],['manager','🛡️ Managers ('+managerCount+')'],['admin','⚙️ Admins ('+adminCount+')'],['user','🎯 Users ('+userCount+')']].map(([rk,lbl]) => `
+                            <button type="button" onclick="setOwnerRoleFilter('${rk}')"
+                                class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${ownerRoleFilter === rk ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">${lbl}</button>
+                        `).join('')}
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="setGroupLinkState('admin', false)" class="px-2.5 py-1.5 rounded-lg bg-rose-700/80 hover:bg-rose-600 text-white text-[11px] font-bold">Admins ዝጋ</button>
+                        <button type="button" onclick="setGroupLinkState('admin', true)" class="px-2.5 py-1.5 rounded-lg bg-emerald-700/80 hover:bg-emerald-600 text-white text-[11px] font-bold">Admins ክፈት</button>
+                        <button type="button" onclick="setGroupLinkState('user', false)" class="px-2.5 py-1.5 rounded-lg bg-rose-700/80 hover:bg-rose-600 text-white text-[11px] font-bold">Users ዝጋ</button>
+                        <button type="button" onclick="setGroupLinkState('user', true)" class="px-2.5 py-1.5 rounded-lg bg-emerald-700/80 hover:bg-emerald-600 text-white text-[11px] font-bold">Users ክፈት</button>
+                    </div>
+                </div>
+            ` : '';
+
+            box.innerHTML = `
+                ${ownerSummaryHtml}
+                <div class="glass rounded-2xl p-4 flex flex-wrap items-end gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-400 mb-1">Bulk Secret Limit (-1 = ∞)</label>
+                        <input id="bulkSecret" type="number" value="-1" class="w-28 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-400 mb-1">Bulk Random Limit (-1 = ∞)</label>
+                        <input id="bulkRandom" type="number" value="-1" class="w-28 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm">
+                    </div>
+                    <button onclick="applyBulkLimits()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm">ለሁሉም ተግብር (Apply Bulk)</button>
+                    <button onclick="resetAllCounters()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-xs sm:text-sm">Reset Counters</button>
+                </div>
+                <div class="glass rounded-2xl overflow-hidden border border-slate-700/70">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs sm:text-sm">
+                            <thead class="bg-slate-900/90 text-slate-400 uppercase text-[11px]">
+                                <tr>
+                                    <th class="p-3.5">Account</th><th class="p-3.5">Role</th><th class="p-3.5">Status / Device</th>
+                                    <th class="p-3.5">Secret / Random</th><th class="p-3.5">Remote Winner</th><th class="p-3.5">Unique Link</th><th class="p-3.5 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800">
+                                ${list.map(u => {
+                                    const linkOn = u.linkActive !== false;
+                                    const isOnline = (Date.now() - (Number(u.lastSeen || u.activeSessionUpdatedAt) || 0)) < 25000;
+                                    return `
+                                    <tr class="hover:bg-slate-800/40">
+                                        <td class="p-3.5">
+                                            <div class="flex items-center gap-2">
+                                                <span class="w-3 h-3 rounded-full shrink-0 border border-white/30" style="background:hsl(${typeof u.themeHue === 'number' ? u.themeHue : generateUniqueHue(u.id + u.username)}, 85%, 56%)"></span>
+                                                <div><div class="font-bold text-white">${u.username} ${isOnline ? '<span class="text-[10px] text-emerald-400">● ONLINE</span>' : ''}</div><div class="text-[11px] text-slate-400">${u.email}</div></div>
+                                            </div>
+                                        </td>
+                                        <td class="p-3.5"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border uppercase ${roleColors[u.role]}">${u.role}</span></td>
+                                        <td class="p-3.5 space-y-1">
+                                            <div class="flex flex-wrap gap-1">
+                                                ${u.locked ? '<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px] font-bold">LOCKED</span>' : ''}
+                                                ${u.paused ? '<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">PAUSED</span>' : ''}
+                                                ${(!u.locked && !u.paused) ? '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">ACTIVE</span>' : ''}
+                                            </div>
+                                            <div class="text-[10px] text-slate-400 font-mono">${u.boundDevice || 'No Device Bound'}</div>
+                                        </td>
+                                        <td class="p-3.5 text-xs">
+                                            <div>S: <b class="text-rose-300">${u.secretUsed}</b> / ${u.secretLimit === -1 ? '∞' : u.secretLimit}</div>
+                                            <div>R: <b class="text-emerald-300">${u.randomUsed}</b> / ${u.randomLimit === -1 ? '∞' : u.randomLimit}</div>
+                                        </td>
+                                        <td class="p-3.5">
+                                            <div class="flex items-center gap-1">
+                                                <input id="rem-${u.id}" type="text" value="${u.remoteSecretWinner || ''}" placeholder="ስም..."
+                                                    class="w-24 px-2 py-1 rounded bg-slate-900 border border-slate-700 text-xs text-white">
+                                                <button onclick="setRemoteWinner('${u.id}')" class="px-2 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold">Set</button>
+                                            </div>
+                                        </td>
+                                        <td class="p-3.5">
+                                            <div class="flex items-center gap-1">
+                                                <button onclick="copyUserUniqueLink('${u.id}')" class="px-2 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold" title="ልዩ ሊንክ ኮፒ አድርግ">📋 Copy</button>
+                                                <button onclick="toggleUserLinkActive('${u.id}')" class="px-2 py-1 rounded text-[11px] font-bold ${linkOn ? 'bg-rose-600 hover:bg-rose-500 text-white' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}" title="${linkOn ? 'ሊንኩን እገድ' : 'ሊንኩን ክፈት'}">${linkOn ? '🚫 እገድ' : '✅ ክፈት'}</button>
+                                                <button onclick="regenerateUserLink('${u.id}')" class="px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-white text-[11px] font-bold" title="አዲስ ሊንክ ፍጠር">↻</button>
+                                            </div>
+                                        </td>
+                                        <td class="p-3.5 text-right">
+                                            <div class="flex flex-wrap justify-end gap-1.5">
+                                                <button onclick="toggleLock('${u.id}')" class="px-2 py-1 rounded bg-slate-800 hover:bg-rose-600 text-[11px] font-semibold">${u.locked ? 'Unlock' : 'Lock'}</button>
+                                                <button onclick="togglePause('${u.id}')" class="px-2 py-1 rounded bg-slate-800 hover:bg-amber-600 text-[11px] font-semibold">${u.paused ? 'Resume' : 'Pause'}</button>
+                                                <button onclick="releaseDevice('${u.id}')" class="px-2 py-1 rounded bg-slate-800 hover:bg-sky-600 text-[11px] font-semibold">Release</button>
+                                                <button onclick="forceLogoutUser('${u.id}')" class="px-2 py-1 rounded bg-slate-800 hover:bg-orange-600 text-[11px] font-semibold">Logout</button>
+                                                <button onclick="openEditAccountModal('${u.id}')" class="px-2 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-[11px] font-semibold">Edit</button>
+                                                <button onclick="deleteAccount('${u.id}')" class="px-2 py-1 rounded bg-rose-700 hover:bg-rose-600 text-[11px] font-semibold">Del</button>
+                                            </div>
+                                        </td>
+                                    </tr>`;
+                                }).join('') || '<tr><td colspan="7" class="p-6 text-center text-slate-500">እስካሁን የተፈጠረ መለያ የለም።</td></tr>'}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>`;
+        }
+
+        function renderPayrollTab(box) {
+            const r = currentUser.role;
+            let staff = [];
+            if (r === 'owner') staff = db.users.filter(u => u.role !== 'owner');
+            else if (r === 'manager') staff = db.users.filter(u => u.role === 'admin' || u.role === 'user');
+            else if (r === 'admin') staff = db.users.filter(u => u.role === 'user' && u.parentId === currentUser.id);
+            const getTeamUsers = (id) => db.users.filter(u => u.role === 'user' && u.parentId === id);
+            const getUserBase = (u) => {
+                if (u.role === 'user') return (Number(u.secretRevenue) || 0) + (Number(u.randomVatRevenue) || 0);
+                const teamSum = getTeamUsers(u.id).reduce((s, m) => s + (Number(m.secretRevenue) || 0) + (Number(m.randomVatRevenue) || 0), 0);
+                return Math.max(Number(u.revenue) || 0, (Number(u.secretRevenue) || 0) + (Number(u.randomVatRevenue) || 0) + teamSum);
+            };
+            const totalRevenue = staff.reduce((s, u) => s + getUserBase(u), 0);
+            const totalCommissionDue = staff.reduce((s, u) => s + (getUserBase(u) * (Number(u.commissionPct) || 0) / 100), 0);
+            const totalPaid = (db.payoutLogs || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+            const netProfit = totalRevenue - totalCommissionDue;
+
+            box.innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="glass rounded-2xl p-5 border-l-4 border-sky-500"><div class="text-xs font-semibold text-slate-400">ጠቅላላ ገቢ</div><div class="text-2xl font-black text-white mt-1">${totalRevenue.toLocaleString()} ብር</div></div>
+                    <div class="glass rounded-2xl p-5 border-l-4 border-amber-500"><div class="text-xs font-semibold text-slate-400">ጠቅላላ ደሞዝ</div><div class="text-2xl font-black text-amber-400 mt-1">${totalCommissionDue.toLocaleString()} ብር</div></div>
+                    <div class="glass rounded-2xl p-5 border-l-4 border-rose-500"><div class="text-xs font-semibold text-slate-400">የተከፈለ</div><div class="text-2xl font-black text-rose-400 mt-1">${totalPaid.toLocaleString()} ብር</div></div>
+                    <div class="glass rounded-2xl p-5 border-l-4 border-emerald-500"><div class="text-xs font-semibold text-slate-400">የተጣራ ትርፍ</div><div class="text-2xl font-black text-emerald-400 mt-1">${netProfit.toLocaleString()} ብር</div></div>
+                </div>
+                <div class="glass rounded-2xl overflow-hidden border border-slate-700/70">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs sm:text-sm">
+                            <thead class="bg-slate-900/90 text-slate-400 uppercase text-[11px]">
+                                <tr><th class="p-3.5">ስም / Role</th><th class="p-3.5">ገቢ</th><th class="p-3.5">ፐርሰንት</th><th class="p-3.5">ደሞዝ</th><th class="p-3.5">ቀሪ</th><th class="p-3.5 text-right">ክፍያ</th></tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800">
+                                ${staff.map(u => {
+                                    const base = getUserBase(u);
+                                    const earned = Math.round(base * (Number(u.commissionPct) || 0) / 100);
+                                    const remaining = Math.max(0, earned - (Number(u.paidOut) || 0));
+                                    return `
+                                        <tr class="hover:bg-slate-800/40">
+                                            <td class="p-3.5"><div class="font-bold text-white">${u.username}</div><div class="text-[11px] uppercase font-bold text-sky-400">${u.role}</div></td>
+                                            <td class="p-3.5 font-mono text-white">${base.toLocaleString()} ብር</td>
+                                            <td class="p-3.5 font-bold text-amber-300">${Number(u.commissionPct) || 0}%</td>
+                                            <td class="p-3.5 font-bold text-emerald-400">${earned.toLocaleString()} ብር</td>
+                                            <td class="p-3.5 font-bold text-rose-300">${remaining.toLocaleString()} ብር</td>
+                                            <td class="p-3.5 text-right">
+                                                <button onclick="openPaySalaryModal('${u.id}', ${remaining})" ${remaining <= 0 ? 'disabled' : ''}
+                                                    class="px-3 py-1.5 rounded-lg text-xs font-bold ${remaining > 0 ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">💸 Pay</button>
+                                            </td>
+                                        </tr>`;
+                                }).join('') || '<tr><td colspan="6" class="p-6 text-center text-slate-500">ምንም ሰራተኛ የለም።</td></tr>'}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>`;
+        }
+
+        function populateBankSelect(selId, selectedVal) {
+            const sel = document.getElementById(selId);
+            if (!sel) return;
+            sel.innerHTML = ETHIOPIAN_BANKS.map(b => `<option value="${b.name}" ${selectedVal === b.name ? 'selected' : ''}>${b.top ? '⭐ ' : ''}${b.name}</option>`).join('');
+        }
+
+        function openReceiptZoom(src) {
+            const img = document.getElementById('receiptZoomImg');
+            img.src = src; receiptZoomLevel = 1; img.style.transform = 'scale(1)';
+            img.classList.add('max-w-full', 'max-h-[82vh]');
+            document.getElementById('receiptZoomLabel').textContent = '100%';
+            document.getElementById('receiptZoomModal').classList.remove('hidden');
+        }
+
+        function adjustReceiptZoom(delta) {
+            const img = document.getElementById('receiptZoomImg');
+            receiptZoomLevel = Math.min(4, Math.max(0.5, receiptZoomLevel + delta));
+            img.classList.toggle('max-w-full', receiptZoomLevel <= 1);
+            img.classList.toggle('max-h-[82vh]', receiptZoomLevel <= 1);
+            img.style.transform = `scale(${receiptZoomLevel})`;
+            document.getElementById('receiptZoomLabel').textContent = `${Math.round(receiptZoomLevel * 100)}%`;
+        }
+
+        function resetReceiptZoom() { adjustReceiptZoom(1 - receiptZoomLevel); }
+
+        function openMyBankModal() {
+            if (!currentUser) return;
+            populateBankSelect('myBankName', currentUser.bankName || 'Telebirr');
+            document.getElementById('myAccountName').value = currentUser.accountName || currentUser.username || '';
+            document.getElementById('myAccountNumber').value = currentUser.accountNumber || '';
+            const receipts = currentUser.receipts || [];
+            document.getElementById('myReceiptsList').innerHTML = receipts.length ? receipts.map((r, i) => `
+                <div class="p-3 rounded-xl bg-slate-900 border border-slate-700 space-y-2">
+                    <div class="flex justify-between text-xs"><span class="font-bold text-emerald-400">${Number(r.amount).toLocaleString()} ብር</span><span class="text-slate-400">${r.date}</span></div>
+                    ${r.image ? `<img src="${r.image}" onclick="openReceiptZoom(this.src)" class="w-full max-h-48 object-contain rounded-lg bg-slate-950 border border-slate-800 cursor-zoom-in">` : '<div class="text-xs text-slate-500">ምንም Screenshot አልተያያዘም</div>'}
+                </div>`).join('') : '<div class="text-xs text-slate-500 text-center py-3">እስካሁን ደረሰኝ የለም።</div>';
+            document.getElementById('myBankModal').classList.remove('hidden');
+        }
+
+        document.getElementById('myBankForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+            currentUser.bankName = document.getElementById('myBankName').value;
+            currentUser.accountName = document.getElementById('myAccountName').value.trim();
+            currentUser.accountNumber = document.getElementById('myAccountNumber').value.trim();
+            savePersistedDb(true);
+            showToast('የባንክ መረጃዎ ተቀምጧል!', 'success');
+            closeModal('myBankModal');
+        });
+
+        function openPaySalaryModal(id, earned) {
+            const u = db.users.find(x => x.id === id);
+            if (!u) return;
+            pendingPayAmount = earned; pendingScreenshotData = '';
+            document.getElementById('payTargetId').value = id;
+            document.getElementById('payTargetName').textContent = `${u.username} (${u.role.toUpperCase()})`;
+            document.getElementById('payTargetAmount').textContent = `${earned.toLocaleString()} ብር`;
+            document.getElementById('payTargetBank').textContent = u.bankName || 'ባንክ አልተመረጠም';
+            document.getElementById('payTargetAccName').textContent = u.accountName ? `ስም: ${u.accountName}` : 'ስም አልገባም';
+            document.getElementById('payTargetAccNum').textContent = u.accountNumber || 'አካውንት አልገባም';
+            document.getElementById('payScreenshotInput').value = '';
+            document.getElementById('payScreenshotPreview').classList.add('hidden');
+            document.getElementById('paySalaryModal').classList.remove('hidden');
+        }
+
+        function copyPayAccount() {
+            const txt = document.getElementById('payTargetAccNum').textContent;
+            if (!txt || txt === 'አካውንት አልገባም') return;
+            const ta = document.createElement('textarea');
+            ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+            showToast('አካውንት ቁጥሩ ኮፒ ተደርጓል!', 'success');
+        }
+
+        function previewPayScreenshot(e) {
+            const file = e.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                pendingScreenshotData = reader.result;
+                const prev = document.getElementById('payScreenshotPreview');
+                prev.src = pendingScreenshotData; prev.classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function confirmSalaryPayment() {
+            const u = db.users.find(x => x.id === document.getElementById('payTargetId').value);
+            if (!u) return;
+            if (!db.payoutLogs) db.payoutLogs = [];
+            db.payoutLogs.unshift({ id: Date.now(), userId: u.id, username: u.username, role: u.role, amount: pendingPayAmount, isoDate: new Date().toISOString().slice(0, 10), date: new Date().toLocaleString() });
+            if (!u.receipts) u.receipts = [];
+            u.receipts.unshift({ amount: pendingPayAmount, date: new Date().toLocaleString(), image: pendingScreenshotData });
+            u.revenue = 0; u.secretRevenue = 0; u.randomVatRevenue = 0; u.paidOut = 0;
+            savePersistedDb(true);
+            closeModal('paySalaryModal');
+            showToast(`ለ ${u.username} ${pendingPayAmount.toLocaleString()} ብር ተከፍሏል!`, 'success');
+            renderTabContent();
+        }
+
+        function renderHistoryTab(box) {
+            const visibleHistory = currentUser.role === 'owner' ? db.history : db.history.filter(h => h.username === currentUser.username);
+            box.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-white">የSpin ታሪክ (Spin History)</h3>
+                    <button onclick="clearHistory()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">ታሪክ አጽዳ</button>
+                </div>
+                <div class="glass rounded-2xl overflow-hidden border border-slate-700/70">
+                    <table class="w-full text-left text-xs sm:text-sm">
+                        <thead class="bg-slate-900/90 text-slate-400 uppercase text-[11px]">
+                            <tr><th class="p-3.5">User</th><th class="p-3.5">ጊዜ</th><th class="p-3.5">አይነት</th><th class="p-3.5">አሸናፊ</th></tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800">
+                            ${visibleHistory.length ? visibleHistory.map(h => `
+                                <tr>
+                                    <td class="p-3.5 font-bold text-white">${h.username}</td>
+                                    <td class="p-3.5 text-slate-400">${h.time}</td>
+                                    <td class="p-3.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${h.type === 'Secret' ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}">${h.type}</span></td>
+                                    <td class="p-3.5 font-bold text-amber-300">${h.winner}</td>
+                                </tr>`).join('') : '<tr><td colspan="4" class="p-6 text-center text-slate-500">ምንም ታሪክ የለም።</td></tr>'}
+                        </tbody>
+                    </table>
+                </div>`;
+        }
+
+        function clearHistory() {
+            db.history = currentUser.role === 'owner' ? [] : db.history.filter(h => h.username !== currentUser.username);
+            savePersistedDb(true);
+            showToast('Spin History ጸድቷል!', 'info');
+            renderTabContent();
+        }
+
+        function renderSettingsTab(box) {
+            box.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="glass rounded-2xl p-5 space-y-3">
+                        <h3 class="font-bold text-white">📢 Broadcast Notice</h3>
+                        <textarea id="bcInput" rows="3" placeholder="የቀጥታ ማስታወቂያ እዚህ ይጻፉ..."
+                            class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm">${db.settings.broadcastMessage}</textarea>
+                        <div class="flex gap-2">
+                            <button onclick="sendBroadcast(true)" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm">ላክ (Send Live)</button>
+                            <button onclick="sendBroadcast(false)" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm">አጥፋ (Off)</button>
+                        </div>
+                    </div>
+
+                    <div class="glass rounded-2xl p-5 space-y-4">
+                        <h3 class="font-bold text-white">☁️ System & Firebase Cloud Sync</h3>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">የዊል ፍጥነት (Spin Speed)</label>
+                            <select id="speedSelect" onchange="changeSpeed(this.value)" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm">
+                                ${[5,10,15,30].map(s => `<option value="${s}" ${db.settings.spinDuration === s ? 'selected' : ''}>${s} ሰከንድ (${s}s)</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-900/80 border border-sky-500/40 space-y-2">
+                            <label class="block text-xs font-bold text-sky-300">Firebase Realtime Database URL (ለርቀት መቆጣጠሪያ)</label>
+                            <input id="fbUrlInput" type="text" value="${db.settings.firebaseUrl || ''}" placeholder="https://your-project-default-rtdb.firebaseio.com"
+                                class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs">
+                            <button onclick="saveFirebaseUrl()" class="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">💾 Cloud URL አስቀምጥና አገናኝ</button>
+                        </div>
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            <button onclick="exportBackup()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">⬇ JSON Backup አውጣ</button>
+                            <label class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs text-center cursor-pointer border border-slate-600">
+                                ⬆ Restore JSON
+                                <input type="file" accept=".json" onchange="importBackup(event)" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        function saveFirebaseUrl() {
+            db.settings.firebaseUrl = document.getElementById('fbUrlInput').value.trim();
+            savePersistedDb(true);
+            syncWithCloud(true);
+        }
+
+        function sendBroadcast(active) {
+            db.settings.broadcastMessage = document.getElementById('bcInput').value.trim();
+            db.settings.broadcastActive = active;
+            savePersistedDb(true);
+            updateBroadcastUI();
+            showToast(active ? 'Broadcast ተልኳል!' : 'Broadcast ጠፍቷል!', 'success');
+        }
+
+        function changeSpeed(val) {
+            db.settings.spinDuration = Number(val);
+            savePersistedDb(true);
+            showToast(`የዊል ፍጥነት ወደ ${val}s ተቀይሯል!`, 'info');
+        }
+
+        function importBackup(e) {
+            const file = e.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const parsed = JSON.parse(reader.result);
+                    if (parsed.users && parsed.settings) {
+                        db = parsed; savePersistedDb(true);
+                        showToast('Backup በተሳካ ሁኔታ ተመልሷል!', 'success');
+                        renderTabContent();
+                    }
+                } catch (err) { showToast('ትክክለኛ JSON ፋይል አይደለም!', 'error'); }
+            };
+            reader.readAsDataURL ? reader.readAsText(file) : reader.readAsText(file);
+        }
+
+        /* Account CRUD */
+        function applyBulkLimits() {
+            const s = Number(document.getElementById('bulkSecret').value);
+            const r = Number(document.getElementById('bulkRandom').value);
+            getManageableUsers().forEach(u => { if (u.role === 'user') { u.secretLimit = s; u.randomLimit = r; } });
+            savePersistedDb(true); showToast('Bulk Spin Limits ተተግብሯል!', 'success'); renderTabContent();
+        }
+
+        function resetAllCounters() {
+            getManageableUsers().forEach(u => { u.secretUsed = 0; u.randomUsed = 0; });
+            savePersistedDb(true); showToast('ሁሉም ቆጣሪዎች ጸድተዋል!', 'info'); renderTabContent();
+        }
+
+        function toggleLock(id) {
+            const u = db.users.find(x => x.id === id); if (!u) return;
+            u.locked = !u.locked; savePersistedDb(true);
+            showToast(`${u.username} ${u.locked ? 'ተቆልፏል' : 'ተከፍቷል'}!`, 'info'); renderTabContent();
+        }
+
+        function togglePause(id) {
+            const u = db.users.find(x => x.id === id); if (!u) return;
+            u.paused = !u.paused; savePersistedDb(true);
+            showToast(`${u.username} ${u.paused ? 'ቆሟል' : 'ቀጥሏል'}!`, 'info'); renderTabContent();
+        }
+
+        function releaseDevice(id) {
+            const u = db.users.find(x => x.id === id); if (!u) return;
+            u.boundDevice = null; u.activeSessionToken = null; u.activeSessionUpdatedAt = 0; u.forceLogout = false;
+            savePersistedDb(true); showToast(`የ ${u.username} ስልክ ተለቋል!`, 'success'); renderTabContent();
+        }
+
+        function forceLogoutUser(id) {
+            const u = db.users.find(x => x.id === id); if (!u) return;
+            u.forceLogout = true; u.activeSessionToken = null; u.activeSessionUpdatedAt = 0;
+            savePersistedDb(true);
+            if (sessionChannel) sessionChannel.postMessage({ type: 'FORCE_LOGOUT', userId: id });
+            showToast(`${u.username} በግድ እንዲወጣ ተደርጓል!`, 'warn');
+        }
+
+        function setRemoteWinner(id) {
+            const u = db.users.find(x => x.id === id); if (!u) return;
+            u.remoteSecretWinner = document.getElementById(`rem-${id}`).value.trim();
+            savePersistedDb(true);
+            showToast(`ለ ${u.username} Remote Winner ተዘጋጅቷል!`, 'success');
+        }
+
+        function deleteAccount(id) {
+            db.users = db.users.filter(x => x.id !== id);
+            savePersistedDb(true); showToast('Account ተሰርዟል!', 'info'); renderTabContent();
+        }
+
+        function populateRoleDropdown() {
+            const sel = document.getElementById('accRole'), r = currentUser.role;
+            let allowed = ['user'];
+            if (r === 'manager') allowed = ['user', 'admin'];
+            if (r === 'owner') allowed = ['user', 'admin', 'manager'];
+            sel.innerHTML = allowed.map(role => `<option value="${role}">${role.toUpperCase()}</option>`).join('');
+        }
+
+        function openCreateAccountModal() {
+            document.getElementById('accountModalTitle').textContent = 'አዲስ መለያ ፍጠር';
+            document.getElementById('editAccountId').value = '';
+            document.getElementById('accUsername').value = '';
+            document.getElementById('accEmail').value = '';
+            document.getElementById('accPassword').value = '';
+            document.getElementById('accSecretLimit').value = -1;
+            document.getElementById('accRandomLimit').value = -1;
+            document.getElementById('accCommissionPct').value = 10;
+            document.getElementById('accRevenue').value = 0;
+            populateRoleDropdown();
+            document.getElementById('payrollFieldsBox').classList.remove('hidden');
+            document.getElementById('accountModal').classList.remove('hidden');
+        }
+
+        function openEditAccountModal(id) {
+            const u = db.users.find(x => x.id === id); if (!u) return;
+            populateRoleDropdown();
+            document.getElementById('accountModalTitle').textContent = `አስተካክል: ${u.username}`;
+            document.getElementById('editAccountId').value = u.id;
+            document.getElementById('accRole').value = u.role;
+            document.getElementById('accUsername').value = u.username;
+            document.getElementById('accEmail').value = u.email;
+            document.getElementById('accPassword').value = u.password;
+            document.getElementById('accSecretLimit').value = u.secretLimit;
+            document.getElementById('accRandomLimit').value = u.randomLimit;
+            document.getElementById('accCommissionPct').value = u.commissionPct || 0;
+            document.getElementById('accRevenue').value = u.revenue || 0;
+            document.getElementById('payrollFieldsBox').classList.remove('hidden');
+            document.getElementById('accountModal').classList.remove('hidden');
+        }
+
+        document.getElementById('accountForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('editAccountId').value;
+            const role = document.getElementById('accRole').value;
+            const commPct = Number(document.getElementById('accCommissionPct').value) || 0;
+            const payload = {
+                role, username: document.getElementById('accUsername').value.trim(),
+                email: document.getElementById('accEmail').value.trim(),
+                password: document.getElementById('accPassword').value,
+                secretLimit: Number(document.getElementById('accSecretLimit').value),
+                randomLimit: Number(document.getElementById('accRandomLimit').value),
+                commissionPct: commPct, revenue: Number(document.getElementById('accRevenue').value) || 0
+            };
+            if (id) {
+                const u = db.users.find(x => x.id === id); if (u) Object.assign(u, payload);
+                savePersistedDb(true); showToast('መለያው ተስተካክሏል!', 'success');
+            } else {
+                const newToken = generateAccessToken();
+                db.users.push({
+                    id: 'u-' + Date.now(), parentId: currentUser.id, ...payload,
+                    themeHue: generateUniqueHue(db.users.length + 1),
+                    locked: false, paused: false, linkActive: true, accessToken: newToken,
+                    boundDevice: null, activeSessionToken: null,
+                    activeSessionUpdatedAt: 0, forceLogout: false, secretUsed: 0, randomUsed: 0,
+                    secretRevenue: 0, randomVatRevenue: 0, remoteSecretWinner: '', paidOut: 0, receipts: [], lastLogin: 'Never'
+                });
+                savePersistedDb(true); showToast('አዲስ መለያ ከልዩ ሊንክ ጋር ተፈጥሯል!', 'success');
+            }
+            closeModal('accountModal');
+            renderTabContent();
+        });
+
+        /* =========================================================
+           8. INIT (AUTO-HANDLE ?token= & ?cloud=)
+           ========================================================= */
+        window.onload = async () => {
+            loadPersistedDb(false);
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const cloudParam = params.get('cloud');
+                const tokenParam = params.get('token');
+                if (cloudParam) {
+                    db.settings.firebaseUrl = cloudParam.trim();
+                    savePersistedDb(false);
+                    await pullFromCloud();
+                }
+                if (tokenParam) {
+                    if (db.settings.allLinksDisabled) {
+                        return showBlockedLinkScreen('ሁሉም ሊንኮች በOwner ተዘግተዋል።');
+                    }
+                    const found = db.users.find(u => u.accessToken === tokenParam);
+                    if (!found) {
+                        return showBlockedLinkScreen('ይህ ሊንክ ትክክል አይደለም ወይም ተሰርዟል።');
+                    }
+                    if (found.role !== 'owner' && found.linkActive === false) {
+                        return showBlockedLinkScreen('የእርስዎ ሊንክ በOwner ታግዷል።');
+                    }
+                    if (found.locked) {
+                        return showBlockedLinkScreen('መለያዎ በAdmin/Owner ተቆልፏል።');
+                    }
+                    if (found.paused) {
+                        return showBlockedLinkScreen('መለያዎ ለጊዜው ቆሟል።');
+                    }
+                    currentSessionToken = TAB_SESSION_ID;
+                    found.activeSessionToken = currentSessionToken;
+                    found.activeSessionUpdatedAt = Date.now();
+                    found.lastSeen = Date.now();
+                    found.forceLogout = false;
+                    currentUser = found;
+                    savePersistedDb(true);
+                    enterApp();
+                    startSessionWatcher();
+                    startCloudPolling();
+                }
+            } catch (e) {}
+            document.addEventListener('click', (event) => {
+                const menu = document.getElementById('navDropdownMenu');
+                const btn = document.getElementById('btnNavMenuToggle');
+                if (menu && !menu.classList.contains('hidden') && !menu.contains(event.target) && (!btn || !btn.contains(event.target))) {
+                    closeNavMenu();
+                }
+            });
+            document.addEventListener('fullscreenchange', syncFullscreenModals);
+            document.addEventListener('webkitfullscreenchange', syncFullscreenModals);
+            if (sessionChannel) {
+                sessionChannel.onmessage = (event) => {
+                    const data = event.data || {};
+                    if (data.type === 'DB_SYNC' && data.senderSession !== TAB_SESSION_ID && data.db) {
+                        db = Object.assign(db, data.db);
+                        processRemoteCommands();
+                        updateBroadcastUI();
+                        if (currentUser && currentUser.role !== 'user' && !isTestWheelMode) renderTabContent();
+                    } else if (data.type === 'FORCE_LOGOUT' && currentUser && data.userId === currentUser.id) {
+                        forceLocalLogout('በAdmin/Owner በግድ እንዲወጡ ተደርገዋል።');
+                    }
+                };
+            }
+            window.addEventListener('resize', () => {
+                if (!document.getElementById('wheelView').classList.contains('hidden')) resizeAndDrawWheel();
+            });
+        };
+    </script>
+</body>
+</html>
